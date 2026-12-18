@@ -89,22 +89,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadProfileFor = useCallback(async (userId: string, email: string) => {
-    let p = await db.profiles.get(userId);
-    if (!p) {
-      try {
-        const { data } = await withTimeout(
-          Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
-        );
-        if (data) {
-          p = data as Profile;
-          await db.profiles.put(p);
-        }
-      } catch {
-        /* offline */
+    let p: Profile | null = null;
+    try {
+      const { data } = await withTimeout(
+        Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
+        5000,
+      );
+      if (data) {
+        p = data as Profile;
+        await db.profiles.put(p);
       }
+    } catch {
+      /* fallback to local db cache if offline */
+    }
+    if (!p) {
+      p = (await db.profiles.get(userId)) ?? null;
     }
     const role: Role = p?.role ?? "customer";
-    setProfile(p ?? null);
+    setProfile(p);
     setSession({
       userId,
       email,
