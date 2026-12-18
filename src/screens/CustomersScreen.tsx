@@ -1,0 +1,569 @@
+import { useMemo, useState } from "react";
+import {
+  Search,
+  Plus,
+  Phone,
+  MessageCircle,
+  ChevronRight,
+  Users,
+  IndianRupee,
+  CalendarClock,
+  ReceiptText,
+  StickyNote,
+  ArrowLeft,
+  Wallet,
+} from "lucide-react";
+import { useApp } from "../context/AppContext";
+import {
+  useCustomerBalances,
+  useCustomerBills,
+  useCustomerNotes,
+  useCustomerPayments,
+  type CustomerBalance,
+} from "../lib/hooks";
+import { cn, formatDate, formatDateTime, money } from "../lib/utils";
+import {
+  Avatar,
+  Badge,
+  Button,
+  EmptyState,
+  Field,
+  Input,
+  Sheet,
+  Textarea,
+  useToast,
+} from "../components/ui";
+import { addCustomerNote, recordPayment, saveCustomer } from "../lib/actions";
+import type { PaymentMode } from "../lib/types";
+
+export default function CustomersScreen() {
+  const { t } = useApp();
+  const balances = useCustomerBalances();
+  const [query, setQuery] = useState("");
+  const [profileId, setProfileId] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = balances ?? [];
+    if (!q) return list;
+    return list.filter(
+      (b) =>
+        b.customer.name.toLowerCase().includes(q) || (b.customer.phone ?? "").includes(q),
+    );
+  }, [balances, query]);
+
+  const active = balances?.find((b) => b.customer.id === profileId) ?? null;
+
+  if (active) {
+    return (
+      <CustomerProfile
+        balance={active}
+        onBack={() => setProfileId(null)}
+      />
+    );
+  }
+
+  const totalPending = (balances ?? []).reduce((s, b) => s + b.due, 0);
+
+  return (
+    <div className="pb-4">
+      <div className="px-4 pt-3">
+        <div className="flex items-end justify-between">
+          <div>
+            <p className="text-[12px] font-medium text-muted">{t("pendingUdhar")}</p>
+            <p className="text-[24px] font-extrabold tracking-tight text-ink tnum">
+              {money(totalPending)}
+            </p>
+            <p className="text-[11.5px] text-muted">
+              {balances?.length ?? 0} {t("totalCustomers")}
+            </p>
+          </div>
+          <Button size="sm" onClick={() => setAddOpen(true)}>
+            <Plus className="h-4 w-4" /> {t("addCustomer")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="px-4 pt-3">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t("search")}
+            className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="mt-3 px-4">
+        {balances === undefined ? (
+          <div className="h-40 animate-pulse rounded-2xl bg-white" />
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-hair bg-white">
+            <EmptyState
+              icon={<Users className="h-7 w-7" />}
+              title={t("noCustomersTitle")}
+              desc={t("noCustomersDesc")}
+              action={
+                <Button onClick={() => setAddOpen(true)}>
+                  <Plus className="h-4 w-4" /> {t("addCustomer")}
+                </Button>
+              }
+            />
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            {filtered.map((b, i) => (
+              <button
+                key={b.customer.id}
+                onClick={() => setProfileId(b.customer.id)}
+                className={cn(
+                  "flex w-full items-center gap-3 px-3 py-3 text-left active:bg-band",
+                  i > 0 && "border-t border-hair",
+                )}
+              >
+                <Avatar name={b.customer.name} size={40} tone={b.due > 0 ? "green" : "slate"} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-semibold text-ink">
+                    {b.customer.name}
+                  </p>
+                  <p className="truncate text-[11.5px] text-muted tnum">
+                    {b.customer.phone || "—"} · {b.billCount} {t("bills")}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <p
+                    className={cn(
+                      "text-[13.5px] font-bold tnum",
+                      b.due > 0 ? "text-danger" : "text-brand",
+                    )}
+                  >
+                    {money(b.due)}
+                  </p>
+                  <p className="text-[10.5px] text-muted">{b.due > 0 ? t("due") : t("noPending")}</p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <AddCustomerSheet open={addOpen} onClose={() => setAddOpen(false)} />
+    </div>
+  );
+}
+
+function CustomerProfile({
+  balance,
+  onBack,
+}: {
+  balance: CustomerBalance;
+  onBack: () => void;
+}) {
+  const { t, settings } = useApp();
+  const { push } = useToast();
+  const [tab, setTab] = useState<"overview" | "payments" | "notes">("overview");
+  const [payOpen, setPayOpen] = useState(false);
+  const [noteOpen, setNoteOpen] = useState(false);
+
+  const customer = balance.customer;
+  const bills = useCustomerBills(customer.id) ?? [];
+  const payments = useCustomerPayments(customer.id) ?? [];
+  const notes = useCustomerNotes(customer.id) ?? [];
+
+  const lifetime = balance.billed;
+  const monthly = balance.monthlyBilled;
+
+  return (
+    <div className="pb-6">
+      <div className="bg-brand px-4 pb-5 pt-4 text-white">
+        <button onClick={onBack} className="mb-3 flex items-center gap-1 text-[12.5px] text-white/80">
+          <ArrowLeft className="h-4 w-4" /> {t("titleCustomers")}
+        </button>
+        <div className="flex items-center gap-3">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-white/20 text-[16px] font-bold">
+            {customer.name.slice(0, 2).toUpperCase()}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[17px] font-bold">{customer.name}</p>
+            <p className="text-[12px] text-white/75 tnum">{customer.phone || "—"}</p>
+          </div>
+          <div className="text-right">
+            <p className="text-[11px] text-white/75">{t("outstanding")}</p>
+            <p className="text-[18px] font-extrabold tnum">{money(balance.due)}</p>
+          </div>
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <p className="text-[10.5px] text-white/70">{t("lifetime")}</p>
+            <p className="text-[15px] font-bold tnum">{money(lifetime)}</p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-3 py-2">
+            <p className="text-[10.5px] text-white/70">{t("monthly")}</p>
+            <p className="text-[15px] font-bold tnum">{money(monthly)}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="px-4 pt-3">
+        <div className="flex gap-2">
+          <Button
+            variant="soft"
+            size="sm"
+            className="flex-1"
+            onClick={() => customer.phone && (window.location.href = `tel:${customer.phone}`)}
+          >
+            <Phone className="h-3.5 w-3.5" /> {t("callCustomer")}
+          </Button>
+          <Button
+            variant="soft"
+            size="sm"
+            className="flex-1"
+            onClick={() => {
+              if (!customer.phone) {
+                push(t("customerPhone"), "error");
+                return;
+              }
+              const text = `${t("reminderText")} ${settings.shop_name}: ${money(balance.due)}`;
+              window.open(
+                `https://wa.me/${customer.phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(text)}`,
+                "_blank",
+              );
+            }}
+          >
+            <MessageCircle className="h-3.5 w-3.5" /> {t("whatsapp")}
+          </Button>
+          <Button size="sm" className="flex-1" onClick={() => setPayOpen(true)}>
+            <IndianRupee className="h-3.5 w-3.5" /> {t("pay")}
+          </Button>
+        </div>
+      </div>
+
+      <div className="mx-4 mt-3 flex rounded-full bg-band p-0.5">
+        {([
+          ["overview", t("overview"), ReceiptText],
+          ["payments", t("paymentHistory"), Wallet],
+          ["notes", t("followUpNotes"), StickyNote],
+        ] as const).map(([key, label, Icon]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-semibold",
+              tab === key ? "bg-white text-ink shadow-sm" : "text-muted",
+            )}
+          >
+            <Icon className="h-3 w-3" /> {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-3 px-4">
+        {tab === "overview" && (
+          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            {bills.length === 0 ? (
+              <EmptyState icon={<ReceiptText className="h-6 w-6" />} title={t("noBills")} />
+            ) : (
+              bills.map((b, i) => {
+                const due = Math.max(0, b.total_amount - b.paid_amount);
+                return (
+                  <div key={b.id} className={cn("px-3 py-2.5", i > 0 && "border-t border-hair")}>
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="text-[12.5px] font-semibold text-ink">{b.bill_number}</p>
+                        <p className="text-[11px] text-muted">{formatDate(b.created_at)}</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[13px] font-bold text-ink tnum">{money(b.total_amount)}</p>
+                        {due > 0 ? (
+                          <Badge tone="red">{t("due")} {money(due)}</Badge>
+                        ) : (
+                          <Badge tone="green">{t("statusPaid")}</Badge>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        )}
+
+        {tab === "payments" && (
+          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            {payments.length === 0 ? (
+              <EmptyState icon={<Wallet className="h-6 w-6" />} title={t("noData")} />
+            ) : (
+              payments.map((p, i) => (
+                <div
+                  key={p.id}
+                  className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
+                >
+                  <span className="grid h-9 w-9 place-items-center rounded-full bg-mint-soft text-brand">
+                    <IndianRupee className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[12.5px] font-semibold text-ink">{money(p.amount)}</p>
+                    <p className="text-[11px] text-muted">
+                      {formatDateTime(p.paid_at)} · {t(p.payment_mode)}
+                    </p>
+                  </div>
+                  <Badge tone="green">{t("paid")}</Badge>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {tab === "notes" && (
+          <div>
+            <Button variant="outline" full onClick={() => setNoteOpen(true)} className="mb-2">
+              <Plus className="h-4 w-4" /> {t("addNote")}
+            </Button>
+            <div className="space-y-2">
+              {notes.length === 0 ? (
+                <div className="rounded-2xl border border-dashed border-hair bg-white">
+                  <EmptyState icon={<StickyNote className="h-6 w-6" />} title={t("noNotes")} />
+                </div>
+              ) : (
+                notes.map((n) => (
+                  <div key={n.id} className="rounded-xl border border-hair bg-white px-3 py-2.5">
+                    <p className="text-[12.5px] leading-relaxed text-ink">{n.note}</p>
+                    <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-muted">
+                      <span>{formatDate(n.created_at)}</span>
+                      {n.follow_up_date && (
+                        <span className="flex items-center gap-1 text-amber">
+                          <CalendarClock className="h-3 w-3" /> {formatDate(n.follow_up_date)}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+
+      <PaySheet
+        open={payOpen}
+        onClose={() => setPayOpen(false)}
+        customerId={customer.id}
+        due={balance.due}
+      />
+      <NoteSheet open={noteOpen} onClose={() => setNoteOpen(false)} customerId={customer.id} />
+    </div>
+  );
+}
+
+function PaySheet({
+  open,
+  onClose,
+  customerId,
+  due,
+}: {
+  open: boolean;
+  onClose: () => void;
+  customerId: string;
+  due: number;
+}) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [amount, setAmount] = useState("");
+  const [mode, setMode] = useState<PaymentMode>("cash");
+  const [note, setNote] = useState("");
+
+  async function submit() {
+    const amt = Number(amount) || 0;
+    if (amt <= 0) {
+      push(t("required"), "error");
+      return;
+    }
+    await recordPayment({
+      billId: null,
+      customerId,
+      amount: amt,
+      mode,
+      note,
+    });
+    push(t("paymentAdded"));
+    setAmount("");
+    setNote("");
+    onClose();
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("recordPayment")}
+      footer={
+        <Button full onClick={submit}>
+          {t("save")}
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <div className="rounded-xl bg-[#fef2f2] px-3 py-2 text-[12px] font-semibold text-danger">
+          {t("outstanding")}: {money(due)}
+        </div>
+        <Field label={t("amount")}>
+          <Input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+            inputMode="decimal"
+            placeholder="0"
+          />
+        </Field>
+        {due > 0 && (
+          <button
+            onClick={() => setAmount(String(due))}
+            className="text-[11.5px] font-semibold text-brand"
+          >
+            {t("clearDues")} · {money(due)}
+          </button>
+        )}
+        <Field label={t("paymentMode")}>
+          <div className="flex flex-wrap gap-1.5">
+            {(["cash", "upi", "card", "other"] as PaymentMode[]).map((m) => (
+              <button
+                key={m}
+                onClick={() => setMode(m)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-[12px] font-semibold capitalize",
+                  mode === m ? "border-brand bg-mint text-brand-dark" : "border-hair bg-white text-muted",
+                )}
+              >
+                {t(m)}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label={`${t("notes")} (${t("optional")})`}>
+          <Input value={note} onChange={(e) => setNote(e.target.value)} />
+        </Field>
+      </div>
+    </Sheet>
+  );
+}
+
+function NoteSheet({
+  open,
+  onClose,
+  customerId,
+}: {
+  open: boolean;
+  onClose: () => void;
+  customerId: string;
+}) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [note, setNote] = useState("");
+  const [followUp, setFollowUp] = useState("");
+
+  async function submit() {
+    if (!note.trim()) {
+      push(t("required"), "error");
+      return;
+    }
+    await addCustomerNote({
+      customerId,
+      note: note.trim(),
+      followUpDate: followUp || null,
+    });
+    push(t("noteAdded"));
+    setNote("");
+    setFollowUp("");
+    onClose();
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("addNote")}
+      footer={
+        <Button full onClick={submit}>
+          {t("saveNote")}
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <Field label={t("notes")}>
+          <Textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={t("notePlaceholder")}
+          />
+        </Field>
+        <Field label={`${t("followUpDate")} (${t("optional")})`}>
+          <Input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
+        </Field>
+      </div>
+    </Sheet>
+  );
+}
+
+export function AddCustomerSheet({
+  open,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onCreated?: (id: string) => void;
+}) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [notes, setNotes] = useState("");
+
+  async function submit() {
+    if (!name.trim()) {
+      push(t("required"), "error");
+      return;
+    }
+    const c = await saveCustomer({ name: name.trim(), phone: phone.trim(), notes: notes.trim() });
+    push(t("customerSaved"));
+    setName("");
+    setPhone("");
+    setNotes("");
+    onCreated?.(c.id);
+    onClose();
+  }
+
+  return (
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title={t("addCustomer")}
+      footer={
+        <Button full onClick={submit}>
+          {t("save")}
+        </Button>
+      }
+    >
+      <div className="space-y-3">
+        <Field label={t("customerName")}>
+          <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ramesh Patil" />
+        </Field>
+        <Field label={t("customerPhone")}>
+          <Input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            inputMode="tel"
+            placeholder="98220 11223"
+          />
+        </Field>
+        <Field label={`${t("notes")} (${t("optional")})`}>
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
+        </Field>
+      </div>
+    </Sheet>
+  );
+}

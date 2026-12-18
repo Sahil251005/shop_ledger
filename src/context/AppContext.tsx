@@ -1,0 +1,330 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from "react";
+import { supabase } from "../lib/supabase";
+import { db, ensureBaseData, seedDemoData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
+import { syncManager, type SyncState } from "../lib/sync";
+import type { Lang, LocalSession, Profile, Role, ShopSettings } from "../lib/types";
+import { translate, type Dict } from "../lib/i18n";
+import { withTimeout } from "../lib/utils";
+
+interface AppContextValue {
+  lang: Lang;
+  setLang: (l: Lang) => void;
+  t: (key: keyof Dict) => string;
+  settings: ShopSettings;
+  saveSettings: (patch: Partial<ShopSettings>) => Promise<void>;
+  session: LocalSession | null;
+  profile: Profile | null;
+  loading: boolean;
+  signIn: (email: string, password: string) => Promise<{ error: string | null }>;
+  signUp: (
+    email: string,
+    password: string,
+    fullName: string,
+    phone: string,
+    role: Role,
+  ) => Promise<{ error: string | null }>;
+  signOut: () => Promise<void>;
+  continueOffline: () => Promise<void>;
+  sync: SyncState;
+  triggerSync: () => void;
+  refreshSettings: () => Promise<void>;
+  fontsReady: boolean;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+const DEFAULT_SETTINGS: ShopSettings = {
+  id: SHOP_SETTINGS_ID,
+  shop_name: "My Shop",
+  upi_id: "9834224045@ybl",
+  phone: "919834224045",
+  bill_prefix: "BILL",
+  default_lang: "en",
+  updated_at: new Date().toISOString(),
+};
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [lang, setLangState] = useState<Lang>("en");
+  const [settings, setSettings] = useState<ShopSettings>(DEFAULT_SETTINGS);
+  const [session, setSession] = useState<LocalSession | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [sync, setSync] = useState<SyncState>(syncManager.state);
+
+  const t = useCallback((key: keyof Dict) => translate(lang, key), [lang]);
+
+  const setLang = useCallback((l: Lang) => {
+    setLangState(l);
+    void setMeta("lang", l);
+  }, []);
+
+  const refreshSettings = useCallback(async () => {
+    const s = await db.shop_settings.get(SHOP_SETTINGS_ID);
+    if (s) setSettings(s);
+  }, []);
+
+  const saveSettings = useCallback(async (patch: Partial<ShopSettings>) => {
+    const current = (await db.shop_settings.get(SHOP_SETTINGS_ID)) ?? DEFAULT_SETTINGS;
+    const next: ShopSettings = {
+      ...current,
+      ...patch,
+      id: SHOP_SETTINGS_ID,
+      updated_at: new Date().toISOString(),
+    };
+    await db.shop_settings.put(next);
+    setSettings(next);
+    try {
+      await supabase.from("shop_settings").upsert(next);
+    } catch {
+      /* offline, keep local */
+    }
+  }, []);
+
+  const loadProfileFor = useCallback(async (userId: string, email: string) => {
+    let p = await db.profiles.get(userId);
+    if (!p) {
+      try {
+        const { data } = await withTimeout(
+          Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
+        );
+        if (data) {
+          p = data as Profile;
+          await db.profiles.put(p);
+        }
+      } catch {
+        /* offline */
+      }
+    }
+    const role: Role = p?.role ?? "customer";
+    setProfile(p ?? null);
+    setSession({
+      userId,
+      email,
+      role,
+      full_name: p?.full_name || email,
+      offline: false,
+    });
+    return role;
+  }, []);
+
+  const boot = useCallback(async () => {
+    await ensureBaseData();
+    const storedLang = await getMeta<Lang>("lang");
+    const s = (await db.shop_settings.get(SHOP_SETTINGS_ID)) ?? DEFAULT_SETTINGS;
+    const initialLang = storedLang ?? s.default_lang ?? "en";
+    setLangState(initialLang);
+    setSettings(s);
+
+    try {
+      const { data } = await withTimeout(supabase.auth.getSession(), 6000);
+      const authUser = data.session?.user;
+      if (authUser) {
+        await loadProfileFor(authUser.id, authUser.email ?? "");
+      }
+    } catch {
+      /* offline: try cached session */
+    }
+
+    const offline = await getMeta<LocalSession>("offline_session");
+    if (offline) setSession((prev) => prev ?? offline);
+    setLoading(false);
+  }, [loadProfileFor]);
+
+  useEffect(() => {
+    void boot();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    syncManager.start();
+    const unsub = syncManager.subscribe(setSync);
+
+    const onOnline = () => {
+      syncManager.setOnline(true);
+      void syncManager.flush();
+    };
+    const onOffline = () => syncManager.setOnline(false);
+    window.addEventListener("online", onOnline);
+    window.addEventListener("offline", onOffline);
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === "SIGNED_OUT") {
+        setSession(null);
+        setProfile(null);
+      } else if (s?.user) {
+        void loadProfileFor(s.user.id, s.user.email ?? "");
+      }
+    });
+
+    return () => {
+      unsub();
+      syncManager.stop();
+      window.removeEventListener("online", onOnline);
+      window.removeEventListener("offline", onOffline);
+      sub.subscription.unsubscribe();
+    };
+  }, [loadProfileFor]);
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      try {
+        const { data, error } = await withTimeout(
+          Promise.resolve(supabase.auth.signInWithPassword({ email, password })),
+        );
+        if (error) return { error: error.message };
+        if (data.user) {
+          await db.meta.delete("offline_session");
+          const role = await loadProfileFor(data.user.id, data.user.email ?? "");
+          if (role === "owner") {
+            void syncManager.pullOwnerData();
+          } else {
+            void syncManager.pullCustomerData(data.user.id);
+          }
+        }
+        return { error: null };
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : "Network error" };
+      }
+    },
+    [loadProfileFor],
+  );
+
+  const signUp = useCallback(
+    async (email: string, password: string, fullName: string, phone: string, role: Role) => {
+      try {
+        const { data, error } = await withTimeout(
+          Promise.resolve(
+            supabase.auth.signUp({
+              email,
+              password,
+              options: { data: { full_name: fullName, phone, role } },
+            }),
+          ),
+        );
+        if (error) return { error: error.message };
+        if (data.user) {
+          const prof: Profile = {
+            id: data.user.id,
+            role,
+            full_name: fullName,
+            phone,
+            created_at: new Date().toISOString(),
+          };
+          await db.profiles.put(prof);
+          setProfile(prof);
+          setSession({
+            userId: data.user.id,
+            email,
+            role,
+            full_name: fullName,
+            offline: false,
+          });
+          try {
+            await supabase.from("profiles").upsert(prof);
+          } catch {
+            /* trigger will handle */
+          }
+          if (role === "customer") {
+            void syncManager.pullCustomerData(data.user.id);
+          } else {
+            void syncManager.pullOwnerData();
+          }
+        }
+        return { error: null };
+      } catch (e) {
+        return { error: e instanceof Error ? e.message : "Network error" };
+      }
+    },
+    [],
+  );
+
+  const signOut = useCallback(async () => {
+    try {
+      await supabase.auth.signOut();
+    } catch {
+      /* ignore */
+    }
+    await db.meta.delete("offline_session");
+    setSession(null);
+    setProfile(null);
+  }, []);
+
+  const continueOffline = useCallback(async () => {
+    await seedDemoData();
+    await refreshSettings();
+    const local: LocalSession = {
+      userId: "local-owner",
+      email: "owner@local",
+      role: "owner",
+      full_name: "Shop Owner",
+      offline: true,
+    };
+    await setMeta("offline_session", local);
+    setSession(local);
+    setProfile({
+      id: "local-owner",
+      role: "owner",
+      full_name: "Shop Owner",
+      phone: null,
+      created_at: new Date().toISOString(),
+    });
+  }, [refreshSettings]);
+
+  const triggerSync = useCallback(() => {
+    void syncManager.flush();
+  }, []);
+
+  const value = useMemo<AppContextValue>(
+    () => ({
+      lang,
+      setLang,
+      t,
+      settings,
+      saveSettings,
+      session,
+      profile,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      continueOffline,
+      sync,
+      triggerSync,
+      refreshSettings,
+      fontsReady: true,
+    }),
+    [
+      lang,
+      setLang,
+      t,
+      settings,
+      saveSettings,
+      session,
+      profile,
+      loading,
+      signIn,
+      signUp,
+      signOut,
+      continueOffline,
+      sync,
+      triggerSync,
+      refreshSettings,
+    ],
+  );
+
+  return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error("useApp must be used within AppProvider");
+  return ctx;
+}

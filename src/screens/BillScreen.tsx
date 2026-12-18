@@ -1,0 +1,753 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  Search,
+  Plus,
+  Minus,
+  UserRound,
+  ChevronRight,
+  CheckCircle2,
+  Percent,
+  Wallet,
+  MessageCircle,
+  QrCode,
+  IndianRupee,
+  AlertTriangle,
+} from "lucide-react";
+import { useApp } from "../context/AppContext";
+import { useCustomers, useProducts, useTodayStats, type ProductWithVariants } from "../lib/hooks";
+import type { CartLine, Customer, PaymentMode, PaymentStatus, ProductVariant } from "../lib/types";
+import { cn, money, round2 } from "../lib/utils";
+import { Badge, Button, Divider, EmptyState, Input, Sheet, useToast } from "../components/ui";
+import { UpiQrModal } from "../components/UpiQrModal";
+import { recordPayment, saveBill, saveCustomer } from "../lib/actions";
+import { buildWhatsAppReceipt, whatsappUrl } from "../lib/receipt";
+import { db } from "../lib/db";
+
+export default function BillScreen() {
+  const { t, settings } = useApp();
+  const { push } = useToast();
+  const products = useProducts();
+  const customers = useCustomers();
+  const [query, setQuery] = useState("");
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [discount, setDiscount] = useState("");
+  const [paid, setPaid] = useState("");
+  const [status, setStatus] = useState<PaymentStatus>("paid");
+  const [mode, setMode] = useState<PaymentMode>("cash");
+
+  const [customerSheet, setCustomerSheet] = useState(false);
+  const [savedBillId, setSavedBillId] = useState<string | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [qrAmount, setQrAmount] = useState(0);
+
+  const selectedCustomer = useMemo(
+    () => customers?.find((c) => c.id === customerId) ?? null,
+    [customers, customerId],
+  );
+
+  const subtotal = round2(lines.reduce((s, l) => s + l.variant.price * l.qty, 0));
+  const discountNum = Math.min(Math.max(0, Number(discount) || 0), subtotal);
+  const total = round2(subtotal - discountNum);
+  const enteredPaid = Math.min(Math.max(0, Number(paid) || 0), total);
+  const effectivePaid =
+    status === "paid" ? total : status === "unpaid" ? 0 : enteredPaid;
+  const due = round2(total - effectivePaid);
+
+  const results = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = products ?? [];
+    if (!q) return list.slice(0, 40);
+    return list.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.variants.some((v) => v.label.toLowerCase().includes(q)),
+    );
+  }, [products, query]);
+
+  function addLine(product: ProductWithVariants, variant: ProductVariant) {
+    setLines((prev) => {
+      const existing = prev.find((l) => l.variant.id === variant.id);
+      if (existing) {
+        return prev.map((l) =>
+          l.variant.id === variant.id ? { ...l, qty: l.qty + 1 } : l,
+        );
+      }
+      return [
+        ...prev,
+        {
+          key: variant.id,
+          product,
+          variant,
+          qty: 1,
+        },
+      ];
+    });
+  }
+
+  function changeQty(key: string, delta: number) {
+    setLines((prev) =>
+      prev
+        .map((l) => (l.key === key ? { ...l, qty: Math.max(0, l.qty + delta) } : l))
+        .filter((l) => l.qty > 0),
+    );
+  }
+
+  function clearBill() {
+    setLines([]);
+    setDiscount("");
+    setPaid("");
+    setCustomerId(null);
+    setStatus("paid");
+    setMode("cash");
+    setQuery("");
+  }
+
+  async function handleSave() {
+    if (!lines.length) {
+      push(t("cartEmptyShort"), "error");
+      return;
+    }
+    const payAmount = effectivePaid;
+    const bill = await saveBill({
+      settings,
+      customerId,
+      lines,
+      discount: discountNum,
+      paidAmount: payAmount,
+      paymentMode: mode,
+    });
+    setSavedBillId(bill.id);
+    clearBill();
+  }
+
+  const showReceipt = savedBillId != null;
+
+  return (
+    <div className="flex flex-col pb-4">
+      <SummaryStrip />
+
+      <div className="px-4 pt-3">
+        <SearchBar query={query} setQuery={setQuery} />
+      </div>
+
+      {query.trim() !== "" && (
+        <div className="mt-2 px-4">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            {results.length === 0 ? (
+              <p className="px-4 py-6 text-center text-[13px] text-muted">{t("noProducts")}</p>
+            ) : (
+              results.slice(0, 12).map((p, i) => (
+                <div key={p.id} className={cn(i > 0 && "border-t border-hair")}>
+                  <div className="flex items-center gap-3 px-3 py-2.5">
+                    <Thumb src={p.image_url} name={p.name} />
+                    <p className="min-w-0 flex-1 truncate text-[13.5px] font-semibold text-ink">
+                      {p.name}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 px-3 pb-2.5">
+                    {p.variants.map((v) => (
+                      <button
+                        key={v.id}
+                        onClick={() => {
+                          addLine(p, v);
+                          setQuery("");
+                        }}
+                        className={cn(
+                          "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold",
+                          v.stock_qty <= 0
+                            ? "border-[#fde68a] bg-[#fffbeb] text-amber"
+                            : "border-hair bg-band text-ink",
+                        )}
+                      >
+                        {v.label}
+                        <span className="text-muted tnum">{money(v.price)}</span>
+                        {v.stock_qty <= 0 && <AlertTriangle className="h-3 w-3" />}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="mt-3 px-4">
+        <button
+          onClick={() => setCustomerSheet(true)}
+          className="flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-3 py-2.5 active:bg-band"
+        >
+          <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-brand-dark">
+            <UserRound className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1 text-left">
+            <span className="block text-[13.5px] font-semibold text-ink">
+              {selectedCustomer ? selectedCustomer.name : t("walkIn")}
+            </span>
+            <span className="block truncate text-[11.5px] text-muted">
+              {selectedCustomer?.phone || t("addCustomerFirst")}
+            </span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted" />
+        </button>
+      </div>
+
+      <div className="mt-3 px-4">
+        <div className="flex items-center justify-between px-1 pb-1.5">
+          <p className="text-[12px] font-bold uppercase tracking-wide text-muted">
+            {t("cart")} · {lines.reduce((s, l) => s + l.qty, 0)} {t("items")}
+          </p>
+          {lines.length > 0 && (
+            <button onClick={clearBill} className="text-[11.5px] font-semibold text-danger">
+              {t("clearCart")}
+            </button>
+          )}
+        </div>
+
+        {lines.length === 0 ? (
+          <div className="rounded-2xl border border-dashed border-hair bg-white">
+            <EmptyState
+              icon={<Search className="h-7 w-7" />}
+              title={t("emptyCart")}
+              desc={t("emptyCartDesc")}
+            />
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            {lines.map((l, i) => (
+              <div key={l.key}>
+                {i > 0 && <Divider />}
+                <div className="flex items-center gap-3 px-3 py-2.5">
+                  <Thumb src={l.product.image_url} name={l.product.name} />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[13.5px] font-semibold text-ink">
+                      {l.product.name}
+                    </p>
+                    <p className="text-[11.5px] text-muted">
+                      {l.variant.label} · {money(l.variant.price)}
+                    </p>
+                    {l.variant.stock_qty - l.qty < 0 && (
+                      <Badge tone="amber" className="mt-1">
+                        <AlertTriangle className="h-3 w-3" /> {t("zeroStock")}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <QtyBtn onClick={() => changeQty(l.key, -1)}>
+                      <Minus className="h-3.5 w-3.5" />
+                    </QtyBtn>
+                    <span className="w-6 text-center text-[13.5px] font-bold text-ink tnum">
+                      {l.qty}
+                    </span>
+                    <QtyBtn onClick={() => changeQty(l.key, 1)}>
+                      <Plus className="h-3.5 w-3.5" />
+                    </QtyBtn>
+                  </div>
+                  <p className="w-[66px] text-right text-[13.5px] font-bold text-ink tnum">
+                    {money(l.variant.price * l.qty)}
+                  </p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {lines.length > 0 && (
+        <div className="mt-3 space-y-3 px-4">
+          <div className="rounded-2xl border border-hair bg-white px-3 py-1">
+            <div className="flex items-center justify-between py-2.5">
+              <span className="text-[12.5px] text-muted">{t("subtotal")}</span>
+              <span className="text-[13.5px] font-semibold text-ink tnum">{money(subtotal)}</span>
+            </div>
+            <Divider />
+            <div className="flex items-center justify-between py-2.5">
+              <span className="flex items-center gap-1.5 text-[12.5px] text-muted">
+                <Percent className="h-3.5 w-3.5" /> {t("discount")} (₹)
+              </span>
+              <div className="flex items-center gap-1 rounded-lg bg-band px-2 py-1">
+                <IndianRupee className="h-3 w-3 text-muted" />
+                <input
+                  value={discount}
+                  onChange={(e) => setDiscount(e.target.value.replace(/[^\d.]/g, ""))}
+                  inputMode="decimal"
+                  placeholder="0"
+                  className="w-16 bg-transparent text-right text-[13px] font-semibold text-ink tnum outline-none"
+                />
+              </div>
+            </div>
+            <Divider />
+            <div className="flex items-center justify-between py-2.5">
+              <span className="text-[13px] font-bold text-ink">{t("totalPayable")}</span>
+              <span className="text-[16px] font-extrabold text-brand-dark tnum">
+                {money(total)}
+              </span>
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-hair bg-white px-3 py-2.5">
+            <div className="flex gap-1.5">
+              {(["paid", "partial", "unpaid"] as PaymentStatus[]).map((s) => (
+                <button
+                  key={s}
+                  onClick={() => {
+                    setStatus(s);
+                    if (s === "paid") setPaid(String(total));
+                    if (s === "unpaid") {
+                      setPaid("");
+                      setMode("cash");
+                    }
+                  }}
+                  className={cn(
+                    "flex-1 rounded-full py-2 text-[12px] font-semibold transition",
+                    status === s
+                      ? s === "paid"
+                        ? "bg-brand text-white"
+                        : s === "partial"
+                          ? "bg-[#fffbeb] text-amber"
+                          : "bg-[#fef2f2] text-danger"
+                      : "bg-band text-muted",
+                  )}
+                >
+                  {s === "paid" ? t("statusPaid") : s === "partial" ? t("statusPartial") : t("statusUnpaid")}
+                </button>
+              ))}
+            </div>
+
+            {status !== "unpaid" && (
+              <div className="mt-2.5 flex items-center gap-2">
+                <div className="flex flex-1 items-center gap-1 rounded-xl border border-hair px-2.5 py-2">
+                  <IndianRupee className="h-3.5 w-3.5 text-muted" />
+                  <input
+                    value={status === "paid" ? total : paid}
+                    disabled={status === "paid"}
+                    onChange={(e) => setPaid(e.target.value.replace(/[^\d.]/g, ""))}
+                    inputMode="decimal"
+                    placeholder="0"
+                    className="w-full bg-transparent text-[14px] font-semibold text-ink tnum outline-none disabled:text-muted"
+                  />
+                </div>
+                <div className="flex items-center gap-1 rounded-xl bg-band p-1">
+                  {(["cash", "upi", "card"] as PaymentMode[]).map((m) => (
+                    <button
+                      key={m}
+                      onClick={() => setMode(m)}
+                      className={cn(
+                        "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize",
+                        mode === m ? "bg-white text-ink shadow-sm" : "text-muted",
+                      )}
+                    >
+                      {t(m)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {due > 0 && status !== "unpaid" && (
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-[#fef2f2] px-3 py-2">
+                <span className="text-[11.5px] font-medium text-danger">{t("due")}</span>
+                <span className="text-[13px] font-bold text-danger tnum">{money(due)}</span>
+              </div>
+            )}
+
+            {due > 0 && (
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-band px-3 py-2">
+                <span className="text-[11.5px] font-medium text-muted">{t("amountDue")}</span>
+                <button
+                  onClick={() => {
+                    setQrAmount(due);
+                    setQrOpen(true);
+                  }}
+                  className="flex items-center gap-1 text-[12px] font-semibold text-brand-dark"
+                >
+                  <QrCode className="h-3.5 w-3.5" /> {t("upiQr")}
+                </button>
+              </div>
+            )}
+          </div>
+
+          <Button size="lg" full onClick={handleSave} className="mb-1">
+            <CheckCircle2 className="h-4 w-4" /> {t("saveBill")} · {money(total)}
+          </Button>
+        </div>
+      )}
+
+      <CustomerSheet
+        open={customerSheet}
+        onClose={() => setCustomerSheet(false)}
+        customers={customers ?? []}
+        selectedId={customerId}
+        onSelect={(id) => {
+          setCustomerId(id);
+          setCustomerSheet(false);
+        }}
+      />
+
+      <ReceiptSheet
+        open={showReceipt}
+        onClose={() => setSavedBillId(null)}
+        billId={savedBillId}
+        onQr={(amount) => {
+          setQrAmount(amount);
+          setQrOpen(true);
+        }}
+        onDone={() => setSavedBillId(null)}
+      />
+
+      <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} />
+
+      <div className="h-2" />
+    </div>
+  );
+}
+
+function SummaryStrip() {
+  const { t } = useApp();
+  const stats = useTodayStats();
+  return (
+    <div className="px-4 pt-3">
+      <div className="relative overflow-hidden rounded-2xl bg-brand px-4 py-3.5 text-white">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-[11.5px] font-medium text-white/75">{t("todaySales")}</p>
+            <p className="mt-0.5 text-[24px] font-extrabold tracking-tight tnum">
+              {money(stats?.todaySales ?? 0)}
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[11.5px] font-medium text-white/75">{t("pendingUdhar")}</p>
+            <p className="mt-0.5 text-[17px] font-bold tnum">
+              {money(stats?.pendingUdhar ?? 0)}
+            </p>
+          </div>
+        </div>
+        <div className="mt-2.5 flex items-center gap-3 border-t border-white/20 pt-2 text-[11px] text-white/80">
+          <span className="flex items-center gap-1">
+            <Wallet className="h-3 w-3" /> {t("collected")} {money(stats?.todayCollected ?? 0)}
+          </span>
+          <span className="flex items-center gap-1">
+            <CheckCircle2 className="h-3 w-3" /> {stats?.todayBillCount ?? 0} {t("billsCount")}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SearchBar({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
+  const { t } = useApp();
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      <input
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={t("searchProducts")}
+        className="h-11 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/70 focus:border-brand/40"
+      />
+    </div>
+  );
+}
+
+function Thumb({ src, name }: { src: string | null; name: string }) {
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        className="h-10 w-10 shrink-0 rounded-xl object-cover bg-band"
+        loading="lazy"
+      />
+    );
+  }
+  return (
+    <div className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-mint text-[12px] font-bold text-brand-dark">
+      {name.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+function QtyBtn({ children, onClick }: { children: React.ReactNode; onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="grid h-7 w-7 place-items-center rounded-full border border-hair bg-white text-ink active:bg-band"
+    >
+      {children}
+    </button>
+  );
+}
+
+function CustomerSheet({
+  open,
+  onClose,
+  customers,
+  selectedId,
+  onSelect,
+}: {
+  open: boolean;
+  onClose: () => void;
+  customers: Customer[];
+  selectedId: string | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [query, setQuery] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+
+  const filtered = customers.filter(
+    (c) =>
+      c.name.toLowerCase().includes(query.toLowerCase()) ||
+      (c.phone ?? "").includes(query),
+  );
+
+  async function create() {
+    if (!name.trim()) return;
+    const c = await saveCustomer({ name: name.trim(), phone: phone.trim(), notes: "" });
+    push(t("customerSaved"));
+    setName("");
+    setPhone("");
+    setCreating(false);
+    onSelect(c.id);
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t("selectCustomer")}>
+      <div className="relative mb-3">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder={t("search")}
+          className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+        />
+      </div>
+
+      <button
+        onClick={() => onSelect(null)}
+        className={cn(
+          "mb-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5",
+          selectedId === null ? "border-brand bg-mint-soft" : "border-hair bg-white",
+        )}
+      >
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-band text-muted">
+          <UserRound className="h-4 w-4" />
+        </span>
+        <span className="text-[13.5px] font-semibold text-ink">{t("walkIn")}</span>
+        {selectedId === null && <CheckCircle2 className="ml-auto h-4 w-4 text-brand" />}
+      </button>
+
+      <div className="overflow-hidden rounded-xl border border-hair bg-white">
+        {filtered.length === 0 ? (
+          <p className="px-3 py-5 text-center text-[12.5px] text-muted">{t("noCustomersTitle")}</p>
+        ) : (
+          filtered.map((c, i) => (
+            <button
+              key={c.id}
+              onClick={() => onSelect(c.id)}
+              className={cn(
+                "flex w-full items-center gap-3 px-3 py-2.5 active:bg-band",
+                i > 0 && "border-t border-hair",
+              )}
+            >
+              <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-[12px] font-bold text-brand-dark">
+                {c.name.slice(0, 2).toUpperCase()}
+              </span>
+              <span className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-[13.5px] font-semibold text-ink">
+                  {c.name}
+                </span>
+                <span className="block text-[11.5px] text-muted tnum">{c.phone}</span>
+              </span>
+              {selectedId === c.id && <CheckCircle2 className="h-4 w-4 text-brand" />}
+            </button>
+          ))
+        )}
+      </div>
+
+      {creating ? (
+        <div className="mt-3 space-y-2 rounded-xl border border-hair bg-band p-3">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder={t("customerName")}
+            autoFocus
+          />
+          <Input
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder={t("customerPhone")}
+            inputMode="tel"
+          />
+          <div className="flex gap-2">
+            <Button variant="outline" full onClick={() => setCreating(false)}>
+              {t("cancel")}
+            </Button>
+            <Button full onClick={create}>
+              {t("save")}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="soft"
+          full
+          className="mt-3"
+          onClick={() => setCreating(true)}
+        >
+          <Plus className="h-4 w-4" /> {t("quickCreate")}
+        </Button>
+      )}
+    </Sheet>
+  );
+}
+
+function ReceiptSheet({
+  open,
+  onClose,
+  billId,
+  onQr,
+  onDone,
+}: {
+  open: boolean;
+  onClose: () => void;
+  billId: string | null;
+  onQr: (amount: number) => void;
+  onDone: () => void;
+}) {
+  const { t, settings } = useApp();
+  const { push } = useToast();
+  const [bill, setBill] = useState<{
+    number: string;
+    createdAt: string;
+    total: number;
+    paid: number;
+    due: number;
+    items: Array<{ name: string; label: string | null; qty: number; price: number; line: number }>;
+    customerId: string | null;
+  } | null>(null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open || !billId || loaded === billId) return;
+    setLoaded(billId);
+    void (async () => {
+      const b = await db.bills.get(billId);
+      if (!b) return;
+      const items = await db.bill_items.where("bill_id").equals(billId).toArray();
+      setBill({
+        number: b.bill_number,
+        createdAt: b.created_at,
+        total: b.total_amount,
+        paid: b.paid_amount,
+        due: round2(Math.max(0, b.total_amount - b.paid_amount)),
+        items: items.map((it) => ({
+          name: it.product_name,
+          label: it.variant_label,
+          qty: it.qty,
+          price: it.unit_price,
+          line: it.line_total,
+        })),
+        customerId: b.customer_id,
+      });
+    })();
+  }, [open, billId, loaded]);
+
+  async function share() {
+    if (!bill) return;
+    const text = buildWhatsAppReceipt({
+      settings,
+      bill: {
+        bill_number: bill.number,
+        created_at: bill.createdAt,
+        total_amount: bill.total,
+        paid_amount: bill.paid,
+      },
+      items: bill.items.map((i) => ({
+        product_name: i.name,
+        variant_label: i.label,
+        qty: i.qty,
+        unit_price: i.price,
+        line_total: i.line,
+      })),
+      due: bill.due,
+    });
+    window.open(whatsappUrl(settings.phone, text), "_blank");
+  }
+
+  async function collect() {
+    if (!bill || bill.due <= 0) return;
+    await recordPayment({
+      billId: billId,
+      customerId: bill.customerId,
+      amount: bill.due,
+      mode: "upi",
+      note: "Settled after bill",
+    });
+    push(t("paymentCollected"));
+    onDone();
+  }
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t("billSaved")}>
+      {bill && (
+        <div>
+          <div className="mb-4 flex flex-col items-center rounded-2xl bg-mint-soft py-5">
+            <span className="grid h-12 w-12 place-items-center rounded-full bg-brand text-white">
+              <CheckCircle2 className="h-6 w-6" />
+            </span>
+            <p className="mt-2 text-[12px] text-muted">{bill.number}</p>
+            <p className="text-[28px] font-extrabold text-ink tnum">{money(bill.total)}</p>
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-hair">
+            {bill.items.map((it, i) => (
+              <div
+                key={i}
+                className={cn("flex items-start justify-between gap-2 px-3 py-2.5", i > 0 && "border-t border-hair")}
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-[12.5px] font-semibold text-ink">{it.name}</p>
+                  <p className="text-[11px] text-muted tnum">
+                    {it.label} · {it.qty} × {money(it.price)}
+                  </p>
+                </div>
+                <p className="text-[12.5px] font-semibold text-ink tnum">{money(it.line)}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-3 flex items-center justify-between rounded-xl bg-band px-3 py-2 text-[12px]">
+            <span className="text-muted">
+              {t("paid")} {money(bill.paid)}
+            </span>
+            <span className={cn("font-semibold", bill.due > 0 ? "text-danger" : "text-brand-dark")}>
+              {bill.due > 0 ? `${t("due")} ${money(bill.due)}` : t("statusPaid")}
+            </span>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <Button full onClick={share}>
+              <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}
+            </Button>
+            {bill.due > 0 && (
+              <Button variant="soft" full onClick={() => onQr(bill.due)}>
+                <QrCode className="h-4 w-4" /> {t("upiQr")} · {money(bill.due)}
+              </Button>
+            )}
+            {bill.due > 0 && (
+              <Button variant="outline" full onClick={collect}>
+                {t("collectPayment")}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}

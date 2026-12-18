@@ -14,11 +14,8 @@ pnpm-lock.yaml
 *.lcov
 .jest-cache
 
-# next.js
-/.next/
-/out/
-.next
-.swc
+# vite
+.vite/
 
 # production
 /build
@@ -55,7 +52,6 @@ ideavo-build.log
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts
 .tsbuildinfo
 
 # database
