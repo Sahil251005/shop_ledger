@@ -83,6 +83,7 @@ export default function StockScreen() {
             </p>
           </div>
           <Button size="sm" onClick={() => {
+            console.log("Add product clicked");
             setEditProduct(null);
             setSheetOpen(true);
           }}>
