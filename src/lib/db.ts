@@ -376,7 +376,16 @@ export async function queueUpsert(
 }
 
 export async function nextBillNumber(prefix: string): Promise<string> {
-  const seq = ((await getMeta<number>("bill_seq")) ?? 0) + 1;
-  await setMeta("bill_seq", seq);
-  return `${prefix}-${String(seq).padStart(4, "0")}`;
+  const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+  const dateStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  for (let attempt = 0; attempt < 5; attempt++) {
+    let rand = "";
+    for (let i = 0; i < 6; i++) {
+      rand += chars[(Math.random() * chars.length) | 0];
+    }
+    const candidate = `${prefix}-${dateStr}-${rand}`;
+    const exists = await db.bills.where("bill_number").equals(candidate).first();
+    if (!exists) return candidate;
+  }
+  return `${prefix}-${Date.now().toString(36).toUpperCase()}`;
 }

@@ -7,19 +7,19 @@ import {
   ChevronRight,
   CheckCircle2,
   Percent,
-  Wallet,
   MessageCircle,
   QrCode,
   IndianRupee,
   AlertTriangle,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { useCustomers, useProducts, useTodayStats, type ProductWithVariants } from "../lib/hooks";
+import { useCustomers, useProducts, type ProductWithVariants } from "../lib/hooks";
 import type { CartLine, Customer, PaymentMode, PaymentStatus, ProductVariant } from "../lib/types";
 import { cn, money, round2 } from "../lib/utils";
 import { Badge, Button, Divider, EmptyState, Input, Sheet, useToast } from "../components/ui";
 import { UpiQrModal } from "../components/UpiQrModal";
 import { recordPayment, saveBill, saveCustomer } from "../lib/actions";
+import { useFrequentItem } from "../lib/frequent";
 import { buildWhatsAppReceipt, whatsappUrl } from "../lib/receipt";
 import { db } from "../lib/db";
 
@@ -404,33 +404,29 @@ export default function BillScreen() {
 }
 
 function SummaryStrip() {
-  const { t } = useApp();
-  const stats = useTodayStats();
+  const frequent = useFrequentItem();
   return (
     <div className="px-4 pt-3">
-      <div className="relative overflow-hidden rounded-2xl bg-brand px-4 py-3.5 text-white">
-        <div className="flex items-center justify-between">
-          <div>
-            <p className="text-[11.5px] font-medium text-white/75">{t("todaySales")}</p>
-            <p className="mt-0.5 text-[24px] font-extrabold tracking-tight tnum">
-              {money(stats?.todaySales ?? 0)}
-            </p>
-          </div>
+      <div className="flex items-center justify-between rounded-2xl border border-hair bg-white px-4 py-3">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+            Most Frequent Item
+          </p>
+          <p className="mt-0.5 text-[15px] font-bold text-ink">
+            {frequent ? frequent.productName : "No sales yet"}
+            {frequent?.variant ? ` (${frequent.variant.label})` : ""}
+          </p>
+        </div>
+        {frequent?.variant && (
           <div className="text-right">
-            <p className="text-[11.5px] font-medium text-white/75">{t("pendingUdhar")}</p>
-            <p className="mt-0.5 text-[17px] font-bold tnum">
-              {money(stats?.pendingUdhar ?? 0)}
+            <p className="text-[13.5px] font-extrabold text-brand-dark tnum">
+              {money(frequent.variant.price)}
+            </p>
+            <p className="text-[11px] text-muted tnum">
+              Stock: {frequent.variant.stock_qty}
             </p>
           </div>
-        </div>
-        <div className="mt-2.5 flex items-center gap-3 border-t border-white/20 pt-2 text-[11px] text-white/80">
-          <span className="flex items-center gap-1">
-            <Wallet className="h-3 w-3" /> {t("collected")} {money(stats?.todayCollected ?? 0)}
-          </span>
-          <span className="flex items-center gap-1">
-            <CheckCircle2 className="h-3 w-3" /> {stats?.todayBillCount ?? 0} {t("billsCount")}
-          </span>
-        </div>
+        )}
       </div>
     </div>
   );
