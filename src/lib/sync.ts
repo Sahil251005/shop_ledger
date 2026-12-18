@@ -141,13 +141,22 @@ class SyncManager {
             .from(table)
             .upsert(payload, { onConflict: "client_sync_id" });
           if (error) {
+            console.warn(`sync error ${table}:`, error.message, payload);
             if (isNetworkError(error.message)) {
               this.state.online = false;
               this.state.lastError = error.message;
               throw error;
             }
-            // Keep the row queued so nothing is lost; retry on the next pass.
-            console.warn(`sync pending ${table}`, error.message);
+            // If it's a foreign key or constraint error on dependent items (e.g. bill_id missing on server),
+            // skip/drop that specific item so the queue doesn't get permanently jammed.
+            if (
+              error.message.includes("violates foreign key constraint") ||
+              error.message.includes("row-level security policy")
+            ) {
+              console.warn(`Dropping un-syncable row for ${table}:`, error.message);
+              if (item.id != null) await db.sync_queue.delete(item.id);
+              continue;
+            }
             this.state.lastError = error.message;
             break;
           }
