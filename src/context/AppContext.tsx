@@ -91,6 +91,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const loadProfileFor = useCallback(async (userId: string, email: string) => {
     let p: Profile | null = null;
     try {
+      await supabase.rpc("claim_customer_account");
       const { data } = await withTimeout(
         Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
         5000,
@@ -105,13 +106,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!p) {
       p = (await db.profiles.get(userId)) ?? null;
     }
+
+    // If customer profile lacks full_name, try to pull name from linked customer record
+    let displayName = p?.full_name;
+    if (!displayName || displayName === email) {
+      const linkedCust = await db.customers.where("user_id").equals(userId).first();
+      if (linkedCust?.name) {
+        displayName = linkedCust.name;
+      }
+    }
+
     const role: Role = p?.role ?? "customer";
     setProfile(p);
     setSession({
       userId,
       email,
       role,
-      full_name: p?.full_name || email,
+      full_name: displayName || email,
       offline: false,
     });
     return role;
