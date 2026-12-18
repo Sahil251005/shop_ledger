@@ -227,7 +227,7 @@ export default function BillScreen() {
                     <p className="text-[11.5px] text-muted">
                       {l.variant.label} · {money(l.variant.price)}
                     </p>
-                    {l.variant.stock_qty - l.qty < 0 && (
+                    {l.variant.stock_qty - l.qty <= 0 && (
                       <Badge tone="amber" className="mt-1">
                         <AlertTriangle className="h-3 w-3" /> {t("zeroStock")}
                       </Badge>

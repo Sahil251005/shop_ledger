@@ -38,7 +38,12 @@ export function buildWhatsAppReceipt({ settings, bill, items, due }: ReceiptInpu
 
 export function whatsappUrl(phone: string, text: string): string {
   const clean = phone.replace(/[^\d]/g, "");
-  const target = clean.length >= 10 ? clean : "919834224045";
+  const target =
+    clean.length === 10
+      ? `91${clean}`
+      : clean.length > 10
+        ? clean
+        : "919834224045";
   return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
 }
 

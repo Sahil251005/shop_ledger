@@ -1,5 +1,6 @@
 import { db, nextBillNumber, queueUpsert } from "./db";
 import { supabase } from "./supabase";
+import { syncManager } from "./sync";
 import type {
   Bill,
   BillItem,
@@ -14,6 +15,13 @@ import type {
   ShopSettings,
 } from "./types";
 import { nowISO, round2, uid } from "./utils";
+
+async function notifyQueued(): Promise<void> {
+  await syncManager.refreshPending();
+  if (syncManager.state.online) {
+    void syncManager.flush();
+  }
+}
 
 export interface SaveBillInput {
   settings: ShopSettings;
@@ -100,6 +108,7 @@ export async function saveBill(input: SaveBillInput): Promise<Bill> {
     },
   );
 
+  void notifyQueued();
   return bill;
 }
 
@@ -170,6 +179,7 @@ export async function saveCustomer(
     await db.customers.put(customer);
     await queueUpsert("customers", { ...customer });
   });
+  void notifyQueued();
   return customer;
 }
 
@@ -245,6 +255,7 @@ export async function saveProduct(
     await queueUpsert("products", { ...product });
     for (const v of savedVariants) await queueUpsert("product_variants", { ...v });
   });
+  void notifyQueued();
   return product;
 }
 
@@ -292,6 +303,7 @@ export async function addPurchase(input: {
     }
     await queueUpsert("purchase_history", { ...purchase });
   });
+  void notifyQueued();
 }
 
 export async function setVariantStock(variantId: string, stock: number): Promise<void> {
@@ -306,6 +318,7 @@ export async function setVariantStock(variantId: string, stock: number): Promise
       updated_at: nowISO(),
     });
   });
+  void notifyQueued();
 }
 
 export async function recordPayment(input: {
@@ -357,6 +370,7 @@ export async function recordPayment(input: {
     }
     await queueUpsert("payment_history", { ...payment });
   });
+  void notifyQueued();
 }
 
 export async function addCustomerNote(input: {
@@ -376,6 +390,7 @@ export async function addCustomerNote(input: {
     await db.customer_notes.put(note);
     await queueUpsert("customer_notes", { ...note });
   });
+  void notifyQueued();
 }
 
 export async function updateCustomerNotesField(customerId: string, notes: string): Promise<void> {
@@ -384,4 +399,5 @@ export async function updateCustomerNotesField(customerId: string, notes: string
     const c = await db.customers.get(customerId);
     if (c) await queueUpsert("customers", { ...c });
   });
+  void notifyQueued();
 }

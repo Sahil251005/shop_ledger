@@ -78,7 +78,13 @@ export function Header() {
       </div>
 
       {menu && (
-        <div className="animate-fade-up absolute left-3 right-3 top-[58px] z-40 rounded-2xl border border-hair bg-white p-1.5 shadow-sm">
+        <>
+          <button
+            aria-label="Close menu"
+            onClick={() => setMenu(false)}
+            className="fixed inset-0 z-30"
+          />
+          <div className="animate-fade-up absolute left-3 right-3 top-[58px] z-40 rounded-2xl border border-hair bg-white p-1.5 shadow-sm">
           <div className="px-3 py-2">
             <p className="text-[13px] font-bold text-ink">{session?.full_name}</p>
             <p className="truncate text-[11.5px] text-muted">{session?.email}</p>
@@ -117,6 +123,7 @@ export function Header() {
             {t("signOut")}
           </button>
         </div>
+        </>
       )}
 
       <div className="h-px w-full bg-hair" />

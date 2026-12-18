@@ -165,18 +165,41 @@ class SyncManager {
   async pullOwnerData(): Promise<void> {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     try {
+      const queued = await db.sync_queue.toArray();
+      const pendingByTable = new Map<SyncTable, Set<string>>();
+      for (const q of queued) {
+        const set = pendingByTable.get(q.table) ?? new Set<string>();
+        set.add(q.client_sync_id);
+        if (typeof q.payload?.id === "string") set.add(q.payload.id);
+        pendingByTable.set(q.table, set);
+      }
+
       const tables: SyncTable[] = [...SYNC_ORDER];
       for (const table of tables) {
         const { data, error } = await supabase.from(table).select("*").limit(5000);
         if (error || !data) continue;
         const tableRef = db.table(table);
-        const existingIds = new Set((await tableRef.toCollection().primaryKeys()) as string[]);
-        const rows = (data as Record<string, unknown>[]).filter((r) => {
-          if (!r.client_sync_id) return false;
-          return !existingIds.has(r.id as string);
-        });
+        const pendingIds = pendingByTable.get(table);
+        const rows = (data as Record<string, unknown>[])
+          .filter((r) => {
+            if (!r.client_sync_id) return false;
+            if (pendingIds?.has(r.client_sync_id as string)) return false;
+            if (pendingIds?.has(r.id as string)) return false;
+            return true;
+          })
+          .map((r) => normalizePulledRow(table, r));
         if (rows.length) await tableRef.bulkPut(rows);
       }
+
+      // Keep local bill_seq at or above the highest pulled bill number suffix.
+      const pulledBills = await db.bills.toArray();
+      let maxSeq = (await getMeta<number>("bill_seq")) ?? 0;
+      for (const b of pulledBills) {
+        const m = /-(\d+)$/.exec(b.bill_number);
+        if (m) maxSeq = Math.max(maxSeq, Number(m[1]) || 0);
+      }
+      await db.meta.put({ key: "bill_seq", value: maxSeq });
+
       const { data: settings } = await supabase.from("shop_settings").select("*").limit(1);
       if (settings && settings[0]) await db.shop_settings.put(settings[0]);
       await db.meta.put({ key: "last_pull", value: nowISO() });
@@ -206,23 +229,54 @@ class SyncManager {
         .in("customer_id", customerIds)
         .order("created_at", { ascending: false });
       if (bills?.length) {
-        await db.bills.bulkPut(bills);
+        await db.bills.bulkPut(
+          bills.map((b) => normalizePulledRow("bills", b as Record<string, unknown>)) as never,
+        );
         const billIds = bills.map((b) => b.id);
         const { data: items } = await supabase
           .from("bill_items")
           .select("*")
           .in("bill_id", billIds);
-        if (items?.length) await db.bill_items.bulkPut(items);
+        if (items?.length) {
+          await db.bill_items.bulkPut(
+            items.map((it) => normalizePulledRow("bill_items", it as Record<string, unknown>)) as never,
+          );
+        }
       }
       const { data: payments } = await supabase
         .from("payment_history")
         .select("*")
         .in("customer_id", customerIds);
-      if (payments?.length) await db.payment_history.bulkPut(payments);
+      if (payments?.length) {
+        await db.payment_history.bulkPut(
+          payments.map((p) => normalizePulledRow("payment_history", p as Record<string, unknown>)) as never,
+        );
+      }
     } catch (err) {
       console.warn("customer pull failed", err);
     }
   }
+}
+
+const NUMERIC_FIELDS: Partial<Record<SyncTable, string[]>> = {
+  product_variants: ["price", "stock_qty"],
+  purchase_history: ["qty_added", "unit_cost"],
+  bills: ["subtotal", "discount_amount", "total_amount", "paid_amount"],
+  bill_items: ["qty", "unit_price", "line_total"],
+  payment_history: ["amount"],
+};
+
+function normalizePulledRow(
+  table: SyncTable,
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const fields = NUMERIC_FIELDS[table];
+  if (!fields) return row;
+  const out = { ...row };
+  for (const k of fields) {
+    if (out[k] != null) out[k] = Number(out[k]) || 0;
+  }
+  return out;
 }
 
 function stripUndefined(obj: Record<string, unknown>): Record<string, unknown> {
