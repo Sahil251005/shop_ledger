@@ -23,14 +23,14 @@ export function Header() {
           className="flex min-w-0 items-center gap-2.5"
         >
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-[13px] font-extrabold text-white">
-            {initials(settings.shop_name)}
+            {initials(session?.role === "owner" ? settings.shop_name : (session?.full_name || "Customer"))}
           </div>
           <div className="min-w-0 text-left">
             <p className="truncate text-[14.5px] font-bold leading-tight text-ink">
-              {settings.shop_name}
+              {session?.role === "owner" ? settings.shop_name : (session?.full_name || t("customerLabel"))}
             </p>
             <p className="text-[11px] leading-tight text-muted">
-              {session?.role === "owner" ? t("owner") : t("customerLabel")}
+              {session?.role === "owner" ? t("owner") : settings.shop_name}
             </p>
           </div>
           <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted transition", menu && "rotate-180")} />
