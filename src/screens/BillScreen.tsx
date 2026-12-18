@@ -19,7 +19,7 @@ import { cn, money, round2 } from "../lib/utils";
 import { Badge, Button, Divider, EmptyState, Input, Sheet, useToast } from "../components/ui";
 import { UpiQrModal } from "../components/UpiQrModal";
 import { recordPayment, saveBill, saveCustomer } from "../lib/actions";
-import { useFrequentItem } from "../lib/frequent";
+import { useFrequentItems } from "../lib/frequent";
 import { buildWhatsAppReceipt, whatsappUrl } from "../lib/receipt";
 import { db } from "../lib/db";
 
@@ -125,7 +125,13 @@ export default function BillScreen() {
 
   return (
     <div className="flex flex-col pb-4">
-      <SummaryStrip />
+      <SummaryStrip
+        onAddFrequent={(productId, variantId) => {
+          const prod = products?.find((p) => p.id === productId);
+          const v = prod?.variants.find((x) => x.id === variantId);
+          if (prod && v) addLine(prod, v);
+        }}
+      />
 
       <div className="px-4 pt-3">
         <SearchBar query={query} setQuery={setQuery} />
@@ -403,30 +409,49 @@ export default function BillScreen() {
   );
 }
 
-function SummaryStrip() {
-  const frequent = useFrequentItem();
+function SummaryStrip({
+  onAddFrequent,
+}: {
+  onAddFrequent: (productId: string, variantId: string) => void;
+}) {
+  const frequentList = useFrequentItems();
+  if (!frequentList || frequentList.length === 0) return null;
+
   return (
     <div className="px-4 pt-3">
-      <div className="flex items-center justify-between rounded-2xl border border-hair bg-white px-4 py-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
-            Most Frequent Item
-          </p>
-          <p className="mt-0.5 text-[15px] font-bold text-ink">
-            {frequent ? frequent.productName : "No sales yet"}
-            {frequent?.variant ? ` (${frequent.variant.label})` : ""}
-          </p>
-        </div>
-        {frequent?.variant && (
-          <div className="text-right">
-            <p className="text-[13.5px] font-extrabold text-brand-dark tnum">
-              {money(frequent.variant.price)}
-            </p>
-            <p className="text-[11px] text-muted tnum">
-              Stock: {frequent.variant.stock_qty}
-            </p>
-          </div>
-        )}
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
+        Frequent Items
+      </p>
+      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+        {frequentList.map((item) => {
+          const prodObj = item.product ?? {
+            id: item.productId,
+            name: item.productName,
+            image_url: null,
+            usage_instructions: null,
+            is_active: true,
+            client_sync_id: "",
+            created_at: "",
+            updated_at: "",
+          };
+          return (
+            <button
+              key={item.variant.id}
+              onClick={() => onAddFrequent(item.productId, item.variant.id)}
+              className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-hair bg-white px-3 py-2 text-left active:bg-band"
+            >
+              <Thumb src={prodObj.image_url} name={item.productName} />
+              <div>
+                <p className="max-w-[120px] truncate text-[13px] font-semibold text-ink">
+                  {item.productName}
+                </p>
+                <p className="text-[11px] text-muted tnum">
+                  {item.variant.label} · {money(item.variant.price)}
+                </p>
+              </div>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,25 +1,34 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { db } from "../lib/db";
-import type { ProductVariant } from "../lib/types";
+import { db } from "./db";
+import type { Product, ProductVariant } from "./types";
 
 export interface FrequentItem {
+  productId: string;
   productName: string;
-  variant: ProductVariant | null;
+  variant: ProductVariant;
+  product: Product | null;
   totalQty: number;
 }
 
-export function useFrequentItem(): FrequentItem | null | undefined {
+export function useFrequentItems(): FrequentItem[] | undefined {
   return useLiveQuery(async () => {
-    const [items, variants] = await Promise.all([
+    const [items, variants, products] = await Promise.all([
       db.bill_items.toArray(),
       db.product_variants.toArray(),
+      db.products.toArray(),
     ]);
-    if (!items.length) return null;
     const vMap = new Map(variants.map((v) => [v.id, v]));
-    const counts = new Map<string, { name: string; variantId: string | null; qty: number }>();
+    const pMap = new Map(products.map((p) => [p.id, p]));
+    const counts = new Map<
+      string,
+      { productId: string; name: string; variantId: string; qty: number }
+    >();
+
     for (const it of items) {
-      const key = `${it.product_id}_${it.variant_id ?? "none"}`;
+      if (!it.variant_id || !it.product_id) continue;
+      const key = it.variant_id;
       const cur = counts.get(key) ?? {
+        productId: it.product_id,
         name: it.product_name,
         variantId: it.variant_id,
         qty: 0,
@@ -27,18 +36,39 @@ export function useFrequentItem(): FrequentItem | null | undefined {
       cur.qty += it.qty;
       counts.set(key, cur);
     }
-    let top: { name: string; variantId: string | null; qty: number } | null = null;
-    for (const entry of counts.values()) {
-      if (!top || entry.qty > top.qty) {
-        top = entry;
+
+    const list = Array.from(counts.values()).sort((a, b) => b.qty - a.qty);
+    const top5 = list.slice(0, 5);
+
+    const result: FrequentItem[] = [];
+    for (const entry of top5) {
+      const variant = vMap.get(entry.variantId);
+      if (!variant) continue;
+      result.push({
+        productId: entry.productId,
+        productName: entry.name,
+        variant,
+        product: pMap.get(entry.productId) ?? null,
+        totalQty: entry.qty,
+      });
+    }
+
+    if (result.length === 0) {
+      // Fallback to active variants with stock if no bill history yet
+      for (const v of variants.slice(0, 5)) {
+        const prod = pMap.get(v.product_id);
+        if (prod) {
+          result.push({
+            productId: prod.id,
+            productName: prod.name,
+            variant: v,
+            product: prod,
+            totalQty: 0,
+          });
+        }
       }
     }
-    if (!top) return null;
-    const variant = top.variantId ? vMap.get(top.variantId) ?? null : null;
-    return {
-      productName: top.name,
-      variant,
-      totalQty: top.qty,
-    };
+
+    return result;
   }, []);
 }
