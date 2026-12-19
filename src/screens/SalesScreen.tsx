@@ -14,6 +14,7 @@ import {
   Phone,
   Check,
 } from "lucide-react";
+import { Avatar } from "../components/ui";
 import { useApp } from "../context/AppContext";
 import { useBills, type BillWithItems } from "../lib/hooks";
 import type { PaymentStatus } from "../lib/types";
@@ -155,22 +156,11 @@ export default function SalesScreen() {
                 key={b.id}
                 onClick={() => setDetail(b)}
                 className={cn(
-                  "flex w-full items-center gap-3 px-3 py-3 text-left active:bg-band",
+                  "flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-band",
                   i > 0 && "border-t border-hair",
                 )}
               >
-                <span
-                  className={cn(
-                    "grid h-9 w-9 shrink-0 place-items-center rounded-full",
-                    b.payment_status === "paid"
-                      ? "bg-mint-soft text-brand"
-                      : b.payment_status === "partial"
-                        ? "bg-[#fffbeb] text-amber"
-                        : "bg-[#fef2f2] text-danger",
-                  )}
-                >
-                  <ReceiptText className="h-4 w-4" />
-                </span>
+                <Avatar name={b.customer?.name ?? t("walkIn")} size={36} tone="slate" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-[13.5px] font-bold text-ink">
@@ -179,7 +169,7 @@ export default function SalesScreen() {
                     <StatusBadge status={b.payment_status} />
                   </div>
                   <p className="truncate text-[11px] text-muted">
-                    {b.bill_number} · {formatDate(b.created_at)} · {b.items.length} {t("items")}
+                    {formatDate(b.created_at)} · {b.items.length} {t("items")}
                   </p>
                 </div>
                 <div className="text-right">
