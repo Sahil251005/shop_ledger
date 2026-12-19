@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "../lib/supabase";
-import { db, ensureBaseData, seedDemoData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
+import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
 import { syncManager, type SyncState } from "../lib/sync";
 import type { Lang, LocalSession, Profile, Role, ShopSettings } from "../lib/types";
 import { translate, type Dict } from "../lib/i18n";
@@ -32,7 +32,6 @@ interface AppContextValue {
     role: Role,
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
-  continueOffline: () => Promise<void>;
   sync: SyncState;
   triggerSync: () => void;
   refreshSettings: () => Promise<void>;
@@ -189,8 +188,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* offline: try cached session */
     }
 
-    const offline = await getMeta<LocalSession>("offline_session");
-    if (offline) setSession((prev) => prev ?? offline);
+    // Offline owner login has been removed. Clear any legacy session so the
+    // app never opens the owner dashboard without a real owner sign-in.
+    await db.meta.delete("offline_session");
     setLoading(false);
   }, [loadProfileFor]);
 
@@ -313,27 +313,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
-  const continueOffline = useCallback(async () => {
-    await seedDemoData();
-    await refreshSettings();
-    const local: LocalSession = {
-      userId: "local-owner",
-      email: "owner@local",
-      role: "owner",
-      full_name: "Shop Owner",
-      offline: true,
-    };
-    await setMeta("offline_session", local);
-    setSession(local);
-    setProfile({
-      id: "local-owner",
-      role: "owner",
-      full_name: "Shop Owner",
-      phone: null,
-      created_at: new Date().toISOString(),
-    });
-  }, [refreshSettings]);
-
   const triggerSync = useCallback(() => {
     void syncManager.flush();
   }, []);
@@ -351,7 +330,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
-      continueOffline,
       sync,
       triggerSync,
       refreshSettings,
@@ -369,7 +347,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       signIn,
       signUp,
       signOut,
-      continueOffline,
       sync,
       triggerSync,
       refreshSettings,

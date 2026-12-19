@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useApp } from "../context/AppContext";
 import { Button, Field, Input, useToast } from "./ui";
-import { Store, Mail, Lock, UserRound, Phone, WifiOff } from "lucide-react";
+import { Store, Mail, Lock, UserRound, Phone } from "lucide-react";
 import type { Role } from "../lib/types";
 import { cn } from "../lib/utils";
 
 export default function AuthScreen() {
-  const { t, signIn, signUp, continueOffline } = useApp();
+  const { t, signIn, signUp } = useApp();
   const { push } = useToast();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [role, setRole] = useState<Role>("owner");
@@ -161,14 +161,7 @@ export default function AuthScreen() {
 
         <div className="mt-auto pt-8">
           <div className="mb-4 h-px w-full bg-hair" />
-          <button
-            onClick={() => void continueOffline()}
-            className="flex w-full items-center justify-center gap-2 rounded-full border border-hair py-3 text-[13.5px] font-semibold text-ink active:bg-band"
-          >
-            <WifiOff className="h-4 w-4 text-amber" />
-            {t("continueOffline")}
-          </button>
-          <p className="mt-2 text-center text-[11.5px] text-muted">{t("offlineNote")}</p>
+          <p className="text-center text-[11.5px] leading-relaxed text-muted">{t("offlineNote")}</p>
         </div>
       </div>
 
