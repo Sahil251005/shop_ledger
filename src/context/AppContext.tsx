@@ -88,57 +88,88 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
-  const loadProfileFor = useCallback(async (userId: string, email: string) => {
-    // Best-effort: link a shop customer record to this login by phone.
-    // Isolated so an RPC error never blocks reading the real profile/role.
-    try {
-      await withTimeout(Promise.resolve(supabase.rpc("claim_customer_account")), 5000);
-    } catch {
-      /* ignore — optional linkage only */
-    }
-
-    let p: Profile | null = null;
-    let fetchedFromServer = false;
-    try {
-      const { data, error } = await withTimeout(
-        Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
-        5000,
-      );
-      if (!error && data) {
-        p = data as Profile;
-        fetchedFromServer = true;
-        await db.profiles.put(p);
+  const fetchServerProfile = useCallback(
+    async (userId: string): Promise<{ reachable: boolean; data: Profile | null }> => {
+      // Retry a couple of times so a slow mobile network doesn't lock us into
+      // the stale cached role. Returns reachable=false only when the server
+      // could not be queried at all (offline / timeout / network error).
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const { data, error } = await withTimeout(
+            Promise.resolve(
+              supabase.from("profiles").select("*").eq("id", userId).maybeSingle(),
+            ),
+            7000,
+          );
+          if (!error) {
+            return { reachable: true, data: (data as Profile | null) ?? null };
+          }
+          // A real query error (e.g. RLS) — treat as reachable but no data.
+          if (attempt === 2) return { reachable: true, data: null };
+        } catch {
+          /* timeout / offline — back off and retry */
+        }
+        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
       }
-    } catch {
-      /* offline — fall back to local cache below */
-    }
+      return { reachable: false, data: null };
+    },
+    [],
+  );
 
-    // Only trust the local cache when the server could not be reached,
-    // so a role change made in Supabase is picked up on next load.
-    if (!p && !fetchedFromServer) {
-      p = (await db.profiles.get(userId)) ?? null;
-    }
-
-    // If customer profile lacks full_name, try to pull name from linked customer record
-    let displayName = p?.full_name;
-    if (!displayName || displayName === email) {
-      const linkedCust = await db.customers.where("user_id").equals(userId).first();
-      if (linkedCust?.name) {
-        displayName = linkedCust.name;
+  const loadProfileFor = useCallback(
+    async (userId: string, email: string) => {
+      // Best-effort: link a shop customer record to this login by phone.
+      // Isolated so an RPC error never blocks reading the real profile/role.
+      try {
+        await withTimeout(Promise.resolve(supabase.rpc("claim_customer_account")), 5000);
+      } catch {
+        /* ignore — optional linkage only */
       }
-    }
 
-    const role: Role = p?.role ?? "customer";
-    setProfile(p);
-    setSession({
-      userId,
-      email,
-      role,
-      full_name: displayName || email,
-      offline: false,
-    });
-    return role;
-  }, []);
+      const cached = (await db.profiles.get(userId)) ?? null;
+      const server = await fetchServerProfile(userId);
+
+      let p: Profile | null = null;
+      if (server.reachable) {
+        // Server answered — it is authoritative (picks up role changes,
+        // and also honours a real demotion back to customer).
+        p = server.data ?? cached;
+        if (server.data) await db.profiles.put(server.data);
+      } else {
+        // Could not reach the server. Use the cache, but never let a failed
+        // fetch downgrade a known owner to customer.
+        p = cached;
+      }
+
+      // If customer profile lacks full_name, try to pull name from linked customer record
+      let displayName = p?.full_name;
+      if (!displayName || displayName === email) {
+        const linkedCust = await db.customers.where("user_id").equals(userId).first();
+        if (linkedCust?.name) {
+          displayName = linkedCust.name;
+        }
+      }
+
+      const role: Role = p?.role ?? "customer";
+      setProfile(p);
+      setSession({
+        userId,
+        email,
+        role,
+        full_name: displayName || email,
+        offline: !server.reachable,
+      });
+
+      // If we couldn't verify the role, retry shortly so a slow network
+      // still converges to the correct (owner) view.
+      if (!server.reachable && typeof navigator !== "undefined" && navigator.onLine) {
+        setTimeout(() => void loadProfileFor(userId, email), 3000);
+      }
+
+      return role;
+    },
+    [fetchServerProfile],
+  );
 
   const boot = useCallback(async () => {
     await ensureBaseData();
