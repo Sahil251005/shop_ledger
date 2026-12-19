@@ -333,19 +333,14 @@ function VariantRows({ product }: { product: ProductWithVariants }) {
               )}
               <span className="truncate text-[11.5px] font-semibold text-ink">{v.label}</span>
             </div>
-            <div className="flex shrink-0 items-baseline gap-2">
-              <span className="text-[11.5px] font-semibold text-muted tnum">
-                {money(v.price)}
-              </span>
-              <span
-                className={cn(
-                  "text-[13px] font-extrabold tnum",
-                  zero ? "text-danger" : low ? "text-amber" : "text-ink",
-                )}
-              >
-                {v.stock_qty}
-              </span>
-            </div>
+            <span
+              className={cn(
+                "shrink-0 text-[13px] font-extrabold tnum",
+                zero ? "text-danger" : low ? "text-amber" : "text-ink",
+              )}
+            >
+              {v.stock_qty}
+            </span>
           </div>
         );
       })}
@@ -445,6 +440,13 @@ function ProductRow({
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-semibold text-ink">{product.name}</p>
+              <p className="mt-0.5 text-[13px] font-extrabold tracking-tight text-ink tnum">
+                {money(
+                  product.variants.length
+                    ? Math.min(...product.variants.map((v) => v.price))
+                    : 0,
+                )}
+              </p>
               <p className="text-[11px] text-muted tnum">
                 {product.variants.length} {t("variants")} · {product.totalStock} {t("stockLeft")}
               </p>
