@@ -414,39 +414,66 @@ function SummaryStrip({
 }: {
   onAddFrequent: (productId: string, variantId: string) => void;
 }) {
+  const { t } = useApp();
   const frequentList = useFrequentItems();
   if (!frequentList || frequentList.length === 0) return null;
 
   return (
     <div className="px-4 pt-3">
-      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
-        Frequent Items
+      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+        {t("frequentItems")}
       </p>
-      <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+      <div className="grid grid-cols-3 gap-2.5">
         {frequentList.map((item) => {
-          const prodObj = item.product ?? {
-            id: item.productId,
-            name: item.productName,
-            image_url: null,
-            usage_instructions: null,
-            is_active: true,
-            client_sync_id: "",
-            created_at: "",
-            updated_at: "",
-          };
+          const src = item.product?.image_url ?? null;
+          const stock = item.variant.stock_qty;
+          const stockTone =
+            stock <= 0
+              ? "text-danger"
+              : stock < 10
+                ? "text-amber"
+                : "text-muted";
           return (
             <button
               key={item.variant.id}
               onClick={() => onAddFrequent(item.productId, item.variant.id)}
-              className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-hair bg-white px-3 py-2 text-left active:bg-band"
+              className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-white text-left active:bg-band"
             >
-              <Thumb src={prodObj.image_url} name={item.productName} />
-              <div>
-                <p className="max-w-[120px] truncate text-[13px] font-semibold text-ink">
+              <div className="relative aspect-square w-full bg-[#F4F6F5]">
+                {src ? (
+                  <img
+                    src={src}
+                    alt={item.productName}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="grid h-full w-full place-items-center bg-mint text-[16px] font-bold text-brand-dark">
+                    {item.productName.slice(0, 2).toUpperCase()}
+                  </div>
+                )}
+                {stock <= 0 ? (
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[#fef2f2] px-1.5 py-0.5 text-[9px] font-bold text-danger">
+                    {t("outOfStock")}
+                  </span>
+                ) : stock < 10 ? (
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[#fffbeb] px-1.5 py-0.5 text-[9px] font-bold text-amber">
+                    {t("lowStock")}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex flex-1 flex-col gap-0.5 px-2 py-2">
+                <p className="truncate text-[12px] font-semibold leading-tight text-ink">
                   {item.productName}
                 </p>
-                <p className="text-[11px] text-muted tnum">
-                  {item.variant.label} · {money(item.variant.price)}
+                <span className="w-fit rounded-full bg-band px-1.5 py-0.5 text-[10px] font-medium text-muted">
+                  {item.variant.label}
+                </span>
+                <p className="mt-0.5 text-[14px] font-extrabold tracking-tight text-ink tnum">
+                  {money(item.variant.price)}
+                </p>
+                <p className={cn("text-[10.5px] font-semibold tnum", stockTone)}>
+                  {stock} {t("stockLeft")}
                 </p>
               </div>
             </button>

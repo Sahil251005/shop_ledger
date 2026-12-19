@@ -12,6 +12,8 @@ import {
   AlertTriangle,
   Minus,
   PackagePlus,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useProducts, usePurchases, type ProductWithVariants } from "../lib/hooks";
@@ -45,6 +47,7 @@ export default function StockScreen() {
   const purchases = usePurchases();
 
   const [tab, setTab] = useState<"stock" | "history">("stock");
+  const [view, setView] = useState<"grid" | "list">("grid");
   const [query, setQuery] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<ProductWithVariants | null>(null);
@@ -83,7 +86,6 @@ export default function StockScreen() {
             </p>
           </div>
           <Button size="sm" onClick={() => {
-            console.log("Add product clicked");
             setEditProduct(null);
             setSheetOpen(true);
           }}>
@@ -127,7 +129,35 @@ export default function StockScreen() {
             </div>
           </div>
 
-          <div className="mt-3 px-4">
+          <div className="mt-3 flex items-center justify-between px-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
+              {t("allProducts")}
+            </p>
+            <div className="flex items-center rounded-full bg-band p-0.5 text-[11px] font-semibold">
+              <button
+                onClick={() => setView("grid")}
+                className={cn(
+                  "grid h-7 w-8 place-items-center rounded-full transition",
+                  view === "grid" ? "bg-white text-ink shadow-sm" : "text-muted",
+                )}
+                aria-label={t("allProducts")}
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={() => setView("list")}
+                className={cn(
+                  "grid h-7 w-8 place-items-center rounded-full transition",
+                  view === "list" ? "bg-white text-ink shadow-sm" : "text-muted",
+                )}
+                aria-label={t("allProducts")}
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-2 px-4">
             {products === undefined ? (
               <SkeletonList />
             ) : filtered.length === 0 ? (
@@ -143,64 +173,33 @@ export default function StockScreen() {
                   }
                 />
               </div>
+            ) : view === "grid" ? (
+              <div className="grid grid-cols-2 gap-3">
+                {filtered.map((p) => (
+                  <ProductCard
+                    key={p.id}
+                    product={p}
+                    onEdit={() => {
+                      setEditProduct(p);
+                      setSheetOpen(true);
+                    }}
+                    onStockEdit={() => setStockEdit(p)}
+                  />
+                ))}
+              </div>
             ) : (
               <div className="overflow-hidden rounded-2xl border border-hair bg-white">
                 {filtered.map((p, i) => (
-                  <div key={p.id} className={cn(i > 0 && "border-t border-hair")}>
-                    <div className="flex items-start gap-3 px-3 py-3">
-                      <Thumb src={p.image_url} name={p.name} />
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-[13.5px] font-semibold text-ink">{p.name}</p>
-                            <p className="text-[11px] text-muted">
-                              {p.variants.length} {t("variants")} · {p.totalStock} {t("stockLeft")}
-                            </p>
-                          </div>
-                          <div className="flex shrink-0 gap-1">
-                            <button
-                              onClick={() => setStockEdit(p)}
-                              className="grid h-7 w-7 place-items-center rounded-full bg-band text-muted active:bg-hair"
-                              aria-label={t("restock")}
-                            >
-                              <PackagePlus className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              onClick={() => {
-                                setEditProduct(p);
-                                setSheetOpen(true);
-                              }}
-                              className="grid h-7 w-7 place-items-center rounded-full bg-band text-muted active:bg-hair"
-                              aria-label={t("edit")}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {p.variants.map((v) => (
-                            <span
-                              key={v.id}
-                              className={cn(
-                                "flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium",
-                                v.stock_qty <= 0
-                                  ? "border-[#fde68a] bg-[#fffbeb] text-amber"
-                                  : v.stock_qty <= 3
-                                    ? "border-[#fde68a] bg-[#fffbeb] text-amber"
-                                    : "border-hair bg-band text-ink",
-                              )}
-                            >
-                              {v.stock_qty <= 3 && <AlertTriangle className="h-2.5 w-2.5" />}
-                              {v.label}
-                              <span className="text-muted tnum">{money(v.price)}</span>
-                              <span className="font-bold tnum">×{v.stock_qty}</span>
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
+                  <ProductRow
+                    key={p.id}
+                    product={p}
+                    first={i === 0}
+                    onEdit={() => {
+                      setEditProduct(p);
+                      setSheetOpen(true);
+                    }}
+                    onStockEdit={() => setStockEdit(p)}
+                  />
                 ))}
               </div>
             )}
@@ -304,6 +303,172 @@ function Thumb({ src, name }: { src: string | null; name: string }) {
   return (
     <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mint text-[12px] font-bold text-brand-dark">
       {name.slice(0, 2).toUpperCase()}
+    </div>
+  );
+}
+
+function VariantRows({ product }: { product: ProductWithVariants }) {
+  return (
+    <div className="mt-2 flex flex-col gap-1.5">
+      {product.variants.map((v) => {
+        const zero = v.stock_qty <= 0;
+        const low = v.stock_qty > 0 && v.stock_qty < 10;
+        return (
+          <div
+            key={v.id}
+            className={cn(
+              "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5",
+              zero
+                ? "border-[#fecaca] bg-[#fef2f2]"
+                : low
+                  ? "border-[#fde68a] bg-[#fffbeb]"
+                  : "border-hair bg-[#F8FAFC]",
+            )}
+          >
+            <div className="flex min-w-0 items-center gap-1.5">
+              {(zero || low) && (
+                <AlertTriangle
+                  className={cn("h-3 w-3 shrink-0", zero ? "text-danger" : "text-amber")}
+                />
+              )}
+              <span className="truncate text-[11.5px] font-semibold text-ink">{v.label}</span>
+            </div>
+            <div className="flex shrink-0 items-baseline gap-2">
+              <span className="text-[11.5px] font-semibold text-muted tnum">
+                {money(v.price)}
+              </span>
+              <span
+                className={cn(
+                  "text-[13px] font-extrabold tnum",
+                  zero ? "text-danger" : low ? "text-amber" : "text-ink",
+                )}
+              >
+                {v.stock_qty}
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProductCard({
+  product,
+  onEdit,
+  onStockEdit,
+}: {
+  product: ProductWithVariants;
+  onEdit: () => void;
+  onStockEdit: () => void;
+}) {
+  const { t } = useApp();
+  const anyZero = product.variants.some((v) => v.stock_qty <= 0);
+  const anyLow = product.variants.some((v) => v.stock_qty > 0 && v.stock_qty < 10);
+  const priceFrom = product.variants.length
+    ? Math.min(...product.variants.map((v) => v.price))
+    : 0;
+
+  return (
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-white">
+      <div className="relative aspect-square w-full bg-[#F4F6F5]">
+        {product.image_url ? (
+          <img
+            src={product.image_url}
+            alt={product.name}
+            className="h-full w-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="grid h-full w-full place-items-center bg-mint text-[20px] font-bold text-brand-dark">
+            {product.name.slice(0, 2).toUpperCase()}
+          </div>
+        )}
+        {anyZero ? (
+          <span className="absolute left-2 top-2 rounded-full bg-[#fef2f2] px-2 py-0.5 text-[9.5px] font-bold text-danger">
+            {t("outOfStock")}
+          </span>
+        ) : anyLow ? (
+          <span className="absolute left-2 top-2 rounded-full bg-[#fffbeb] px-2 py-0.5 text-[9.5px] font-bold text-amber">
+            {t("lowStock")}
+          </span>
+        ) : null}
+        <div className="absolute right-1.5 top-1.5 flex flex-col gap-1">
+          <button
+            onClick={onStockEdit}
+            className="grid h-7 w-7 place-items-center rounded-full bg-white/95 text-muted shadow-sm active:bg-band"
+            aria-label={t("restock")}
+          >
+            <PackagePlus className="h-3.5 w-3.5" />
+          </button>
+          <button
+            onClick={onEdit}
+            className="grid h-7 w-7 place-items-center rounded-full bg-white/95 text-muted shadow-sm active:bg-band"
+            aria-label={t("edit")}
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-1 flex-col px-2.5 py-2">
+        <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{product.name}</p>
+        <p className="mt-0.5 text-[15px] font-extrabold tracking-tight text-ink tnum">
+          {money(priceFrom)}
+          {product.variants.length > 1 && (
+            <span className="ml-1 text-[10px] font-medium text-muted">+</span>
+          )}
+        </p>
+        <VariantRows product={product} />
+      </div>
+    </div>
+  );
+}
+
+function ProductRow({
+  product,
+  first,
+  onEdit,
+  onStockEdit,
+}: {
+  product: ProductWithVariants;
+  first: boolean;
+  onEdit: () => void;
+  onStockEdit: () => void;
+}) {
+  const { t } = useApp();
+  return (
+    <div className={cn(!first && "border-t border-hair")}>
+      <div className="flex items-start gap-3 px-3 py-3">
+        <Thumb src={product.image_url} name={product.name} />
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="truncate text-[13.5px] font-semibold text-ink">{product.name}</p>
+              <p className="text-[11px] text-muted tnum">
+                {product.variants.length} {t("variants")} · {product.totalStock} {t("stockLeft")}
+              </p>
+            </div>
+            <div className="flex shrink-0 gap-1">
+              <button
+                onClick={onStockEdit}
+                className="grid h-7 w-7 place-items-center rounded-full bg-band text-muted active:bg-hair"
+                aria-label={t("restock")}
+              >
+                <PackagePlus className="h-3.5 w-3.5" />
+              </button>
+              <button
+                onClick={onEdit}
+                className="grid h-7 w-7 place-items-center rounded-full bg-band text-muted active:bg-hair"
+                aria-label={t("edit")}
+              >
+                <Pencil className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          </div>
+          <VariantRows product={product} />
+        </div>
+      </div>
     </div>
   );
 }
