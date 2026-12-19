@@ -172,13 +172,14 @@ export default function SalesScreen() {
                   <ReceiptText className="h-4 w-4" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <p className="truncate text-[13px] font-semibold text-ink">{b.bill_number}</p>
+                  <div className="flex items-center gap-2">
+                    <p className="truncate text-[13.5px] font-bold text-ink">
+                      {b.customer?.name ?? t("walkIn")}
+                    </p>
                     <StatusBadge status={b.payment_status} />
                   </div>
                   <p className="truncate text-[11px] text-muted">
-                    {b.customer?.name ?? t("walkIn")} · {formatDate(b.created_at)} · {b.items.length}{" "}
-                    {t("items")}
+                    {b.bill_number} · {formatDate(b.created_at)} · {b.items.length} {t("items")}
                   </p>
                 </div>
                 <div className="text-right">
@@ -252,7 +253,7 @@ function StatusBadge({ status }: { status: PaymentStatus }) {
   return <Badge tone="red">{t("statusUnpaid")}</Badge>;
 }
 
-function BillDetailSheet({
+export function BillDetailSheet({
   bill,
   onClose,
   onDelete,

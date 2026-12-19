@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Search,
   Plus,
@@ -20,8 +20,12 @@ import {
   useCustomerNotes,
   useCustomerPayments,
   type CustomerBalance,
+  type BillWithItems,
 } from "../lib/hooks";
-import { cn, formatDate, formatDateTime, money } from "../lib/utils";
+import { db } from "../lib/db";
+import { UpiQrModal } from "../components/UpiQrModal";
+import { BillDetailSheet } from "./SalesScreen";
+import { cn, formatDate, formatDateTime, money, round2 } from "../lib/utils";
 import {
   Avatar,
   Badge,
@@ -33,7 +37,7 @@ import {
   Textarea,
   useToast,
 } from "../components/ui";
-import { addCustomerNote, recordPayment, saveCustomer } from "../lib/actions";
+import { addCustomerNote, deleteBill, recordPayment, saveCustomer } from "../lib/actions";
 import type { PaymentMode } from "../lib/types";
 
 export default function CustomersScreen() {
@@ -173,6 +177,32 @@ function CustomerProfile({
   const bills = useCustomerBills(customer.id) ?? [];
   const payments = useCustomerPayments(customer.id) ?? [];
   const notes = useCustomerNotes(customer.id) ?? [];
+  const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
+  const [billDetail, setBillDetail] = useState<BillWithItems | null>(null);
+  const [qrAmount, setQrAmount] = useState(0);
+  const [qrOpen, setQrOpen] = useState(false);
+
+  useEffect(() => {
+    if (!selectedBillId) {
+      setBillDetail(null);
+      return;
+    }
+    void (async () => {
+      const b = await db.bills.get(selectedBillId);
+      if (!b) return;
+      const items = await db.bill_items.where("bill_id").equals(selectedBillId).toArray();
+      const paymentsList = await db.payment_history.where("bill_id").equals(selectedBillId).toArray();
+      const cust = await db.customers.get(b.customer_id ?? "");
+      const due = round2(Math.max(0, b.total_amount - b.paid_amount));
+      setBillDetail({
+        ...b,
+        due,
+        customer: cust ?? null,
+        items,
+        payments: paymentsList,
+      });
+    })();
+  }, [selectedBillId]);
 
   const lifetime = balance.billed;
   const monthly = balance.monthlyBilled;
@@ -271,22 +301,34 @@ function CustomerProfile({
               bills.map((b, i) => {
                 const due = Math.max(0, b.total_amount - b.paid_amount);
                 return (
-                  <div key={b.id} className={cn("px-3 py-2.5", i > 0 && "border-t border-hair")}>
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <p className="text-[12.5px] font-semibold text-ink">{b.bill_number}</p>
-                        <p className="text-[11px] text-muted">{formatDate(b.created_at)}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-[13px] font-bold text-ink tnum">{money(b.total_amount)}</p>
-                        {due > 0 ? (
-                          <Badge tone="red">{t("due")} {money(due)}</Badge>
-                        ) : (
-                          <Badge tone="green">{t("statusPaid")}</Badge>
-                        )}
-                      </div>
+                  <button
+                    key={b.id}
+                    onClick={() => setSelectedBillId(b.id)}
+                    className={cn(
+                      "flex w-full items-center justify-between px-3 py-3 text-left active:bg-band",
+                      i > 0 && "border-t border-hair",
+                    )}
+                  >
+                    <div>
+                      <p className="text-[14px] font-bold text-ink tnum">
+                        {money(b.total_amount)}
+                      </p>
+                      <p className="text-[11.5px] text-muted">
+                        {formatDate(b.created_at)}
+                      </p>
                     </div>
-                  </div>
+                    <div className="text-right">
+                      {due > 0 ? (
+                        <span className="text-[12px] font-bold text-danger tnum">
+                          {t("due")} {money(due)}
+                        </span>
+                      ) : (
+                        <span className="text-[12px] font-semibold text-brand-dark">
+                          {t("statusPaid")}
+                        </span>
+                      )}
+                    </div>
+                  </button>
                 );
               })
             )}
@@ -356,6 +398,20 @@ function CustomerProfile({
         due={balance.due}
       />
       <NoteSheet open={noteOpen} onClose={() => setNoteOpen(false)} customerId={customer.id} />
+      <BillDetailSheet
+        bill={billDetail}
+        onClose={() => setSelectedBillId(null)}
+        onDelete={async (b: BillWithItems) => {
+          await deleteBill(b.id);
+          setSelectedBillId(null);
+          push(t("billDeleted"));
+        }}
+        onQr={(amt: number) => {
+          setQrAmount(amt);
+          setQrOpen(true);
+        }}
+      />
+      <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} />
     </div>
   );
 }
