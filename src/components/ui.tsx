@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { X, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { cn, initials } from "../lib/utils";
 
@@ -139,8 +140,8 @@ export function Sheet({
   }, [open]);
 
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-end justify-center">
       <button
         aria-label="Close"
         onClick={onClose}
@@ -169,7 +170,8 @@ export function Sheet({
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
@@ -336,8 +338,8 @@ export function ConfirmDialog({
   onCancel: () => void;
 }) {
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[70] flex items-center justify-center px-6">
+  return createPortal(
+    <div className="fixed inset-0 z-[110] flex items-center justify-center px-6">
       <button className="absolute inset-0 bg-ink/35" onClick={onCancel} aria-label="Close" />
       <div className="animate-fade-up relative w-full max-w-[320px] rounded-2xl bg-white p-5">
         <p className="text-[16px] font-bold text-ink">{title}</p>
@@ -351,6 +353,7 @@ export function ConfirmDialog({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
