@@ -266,7 +266,36 @@ export function AppProvider({ children }: { children: ReactNode }) {
           ),
         );
         if (error) return { error: error.message };
+
         if (data.user) {
+          // Persist the chosen role server-side first. The new account's profile
+          // row is created by the DB trigger; if a session is already active we
+          // also upsert so the role (owner/customer) is guaranteed to stick for
+          // every future sign-in. When email confirmation is pending there is no
+          // session, so the trigger's raw_user_meta_data.role is the source.
+          if (data.session) {
+            for (let attempt = 0; attempt < 3; attempt++) {
+              try {
+                const { error: upErr } = await withTimeout(
+                  Promise.resolve(
+                    supabase
+                      .from("profiles")
+                      .upsert(
+                        { id: data.user.id, role, full_name: fullName, phone },
+                        { onConflict: "id" },
+                      ),
+                  ),
+                  7000,
+                );
+                if (!upErr) break;
+              } catch {
+                /* retry */
+              }
+              await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+            }
+          }
+
+          // Cache locally for instant/offline display.
           const prof: Profile = {
             id: data.user.id,
             role,
@@ -275,23 +304,43 @@ export function AppProvider({ children }: { children: ReactNode }) {
             created_at: new Date().toISOString(),
           };
           await db.profiles.put(prof);
-          setProfile(prof);
-          setSession({
-            userId: data.user.id,
-            email,
-            role,
-            full_name: fullName,
-            offline: false,
-          });
-          try {
-            await supabase.from("profiles").upsert(prof);
-          } catch {
-            /* trigger will handle */
-          }
-          if (role === "customer") {
-            void syncManager.pullCustomerData(data.user.id);
+
+          if (data.session) {
+            // Verify the role actually persisted on the server. If the write was
+            // lost (e.g. RLS) retry once more; never leave an owner account
+            // stuck on the customer page on future sign-ins.
+            let serverRole = await loadProfileFor(data.user.id, email);
+            if (serverRole !== role) {
+              try {
+                await supabase
+                  .from("profiles")
+                  .upsert(
+                    { id: data.user.id, role, full_name: fullName, phone },
+                    { onConflict: "id" },
+                  );
+              } catch {
+                /* ignore */
+              }
+              serverRole = await loadProfileFor(data.user.id, email);
+            }
+            if (serverRole === "owner") {
+              void syncManager.pullOwnerData();
+            } else {
+              void syncManager.pullCustomerData(data.user.id);
+            }
           } else {
-            void syncManager.pullOwnerData();
+            // Confirmation pending — show the intended view until first sign-in.
+            setProfile(prof);
+            setSession({
+              userId: data.user.id,
+              email,
+              role,
+              full_name: fullName,
+              offline: false,
+            });
+            if (role === "customer") {
+              void syncManager.pullCustomerData(data.user.id);
+            }
           }
         }
         return { error: null };
@@ -299,7 +348,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { error: e instanceof Error ? e.message : "Network error" };
       }
     },
-    [],
+    [loadProfileFor],
   );
 
   const signOut = useCallback(async () => {
