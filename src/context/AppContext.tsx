@@ -89,21 +89,33 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadProfileFor = useCallback(async (userId: string, email: string) => {
-    let p: Profile | null = null;
+    // Best-effort: link a shop customer record to this login by phone.
+    // Isolated so an RPC error never blocks reading the real profile/role.
     try {
-      await supabase.rpc("claim_customer_account");
-      const { data } = await withTimeout(
+      await withTimeout(Promise.resolve(supabase.rpc("claim_customer_account")), 5000);
+    } catch {
+      /* ignore — optional linkage only */
+    }
+
+    let p: Profile | null = null;
+    let fetchedFromServer = false;
+    try {
+      const { data, error } = await withTimeout(
         Promise.resolve(supabase.from("profiles").select("*").eq("id", userId).maybeSingle()),
         5000,
       );
-      if (data) {
+      if (!error && data) {
         p = data as Profile;
+        fetchedFromServer = true;
         await db.profiles.put(p);
       }
     } catch {
-      /* fallback to local db cache if offline */
+      /* offline — fall back to local cache below */
     }
-    if (!p) {
+
+    // Only trust the local cache when the server could not be reached,
+    // so a role change made in Supabase is picked up on next load.
+    if (!p && !fetchedFromServer) {
       p = (await db.profiles.get(userId)) ?? null;
     }
 
