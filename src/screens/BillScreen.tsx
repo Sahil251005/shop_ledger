@@ -544,6 +544,8 @@ function CustomerSheet({
   const { t } = useApp();
   const { push } = useToast();
   const [query, setQuery] = useState("");
+  const [walkInName, setWalkInName] = useState("");
+  const [walkInPhone, setWalkInPhone] = useState("");
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -564,6 +566,24 @@ function CustomerSheet({
     onSelect(c.id);
   }
 
+  async function selectWalkInWithDetails() {
+    if (!walkInName.trim()) {
+      onSelect(null);
+      onClose();
+      return;
+    }
+    const c = await saveCustomer({
+      name: walkInName.trim(),
+      phone: walkInPhone.trim(),
+      notes: "Walk-in",
+    });
+    push(t("customerSaved"));
+    setWalkInName("");
+    setWalkInPhone("");
+    onSelect(c.id);
+    onClose();
+  }
+
   return (
     <Sheet open={open} onClose={onClose} title={t("selectCustomer")}>
       <div className="relative mb-3">
@@ -576,19 +596,23 @@ function CustomerSheet({
         />
       </div>
 
-      <button
-        onClick={() => onSelect(null)}
-        className={cn(
-          "mb-2 flex w-full items-center gap-3 rounded-xl border px-3 py-2.5",
-          selectedId === null ? "border-brand bg-mint-soft" : "border-hair bg-white",
-        )}
-      >
-        <span className="grid h-9 w-9 place-items-center rounded-full bg-band text-muted">
-          <UserRound className="h-4 w-4" />
-        </span>
-        <span className="text-[13.5px] font-semibold text-ink">{t("walkIn")}</span>
-        {selectedId === null && <CheckCircle2 className="ml-auto h-4 w-4 text-brand" />}
-      </button>
+      <div className="mb-3 rounded-2xl border border-hair bg-band p-3 space-y-2">
+        <p className="text-[12px] font-bold text-ink">{t("walkIn")}</p>
+        <Input
+          value={walkInName}
+          onChange={(e) => setWalkInName(e.target.value)}
+          placeholder={t("customerName") + " (Optional)"}
+        />
+        <Input
+          value={walkInPhone}
+          onChange={(e) => setWalkInPhone(e.target.value)}
+          placeholder={t("customerPhone") + " (Optional)"}
+          inputMode="tel"
+        />
+        <Button size="sm" full onClick={selectWalkInWithDetails}>
+          {t("save")} / {t("walkIn")}
+        </Button>
+      </div>
 
       <div className="overflow-hidden rounded-xl border border-hair bg-white">
         {filtered.length === 0 ? (
@@ -597,7 +621,10 @@ function CustomerSheet({
           filtered.map((c, i) => (
             <button
               key={c.id}
-              onClick={() => onSelect(c.id)}
+              onClick={() => {
+                onSelect(c.id);
+                onClose();
+              }}
               className={cn(
                 "flex w-full items-center gap-3 px-3 py-2.5 active:bg-band",
                 i > 0 && "border-t border-hair",
@@ -725,7 +752,12 @@ function ReceiptSheet({
       })),
       due: bill.due,
     });
-    window.open(whatsappUrl(settings.phone, text), "_blank");
+    let phoneToUse = settings.phone;
+    if (bill.customerId) {
+      const cust = await db.customers.get(bill.customerId);
+      if (cust?.phone) phoneToUse = cust.phone;
+    }
+    window.open(whatsappUrl(phoneToUse, text), "_blank");
   }
 
   async function collect() {
