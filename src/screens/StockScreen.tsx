@@ -49,22 +49,29 @@ export default function StockScreen() {
   const [tab, setTab] = useState<"stock" | "history">("stock");
   const [view, setView] = useState<"grid" | "list">("grid");
   const [query, setQuery] = useState("");
+  const [historyFilter, setHistoryFilter] = useState<"all" | "month" | "date">("all");
+  const [selectedDate, setSelectedDate] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editProduct, setEditProduct] = useState<ProductWithVariants | null>(null);
   const [purchaseProduct, setPurchaseProduct] = useState<ProductWithVariants | null>(null);
   const [stockEdit, setStockEdit] = useState<ProductWithVariants | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductWithVariants | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const list = products ?? [];
-    if (!q) return list;
-    return list.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.variants.some((v) => v.label.toLowerCase().includes(q)),
-    );
-  }, [products, query]);
+  const filteredPurchases = useMemo(() => {
+    const list = purchases ?? [];
+    return list.filter((p) => {
+      const pDate = p.purchased_at.slice(0, 10);
+      if (historyFilter === "date" && selectedDate) {
+        return pDate === selectedDate;
+      }
+      if (historyFilter === "month") {
+        const now = new Date();
+        const curMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        return pDate.startsWith(curMonth);
+      }
+      return true;
+    });
+  }, [purchases, historyFilter, selectedDate]);
 
   const stockValue = useMemo(
     () =>
@@ -206,10 +213,59 @@ export default function StockScreen() {
           </div>
         </>
       ) : (
-        <div className="mt-3 px-4">
+        <div className="mt-3 px-4 space-y-3">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+            <button
+              onClick={() => {
+                setHistoryFilter("all");
+                setSelectedDate("");
+              }}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition",
+                historyFilter === "all" ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+              )}
+            >
+              {t("allTime")}
+            </button>
+            <button
+              onClick={() => {
+                setHistoryFilter("month");
+                setSelectedDate("");
+              }}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition",
+                historyFilter === "month" ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+              )}
+            >
+              {t("thisMonth")}
+            </button>
+            <div className="flex items-center gap-1 rounded-full border border-hair bg-white px-3 py-1">
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => {
+                  setSelectedDate(e.target.value);
+                  setHistoryFilter("date");
+                }}
+                className="bg-transparent text-[11.5px] font-semibold text-ink outline-none"
+              />
+              {selectedDate && (
+                <button
+                  onClick={() => {
+                    setSelectedDate("");
+                    setHistoryFilter("all");
+                  }}
+                  className="text-[10px] font-bold text-muted"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
           {purchases === undefined ? (
             <SkeletonList />
-          ) : purchases.length === 0 ? (
+          ) : filteredPurchases.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-hair bg-white">
               <EmptyState
                 icon={<History className="h-7 w-7" />}
@@ -219,7 +275,7 @@ export default function StockScreen() {
             </div>
           ) : (
             <div className="overflow-hidden rounded-2xl border border-hair bg-white">
-              {purchases.map((p, i) => (
+              {filteredPurchases.map((p, i) => (
                 <div
                   key={p.id}
                   className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
