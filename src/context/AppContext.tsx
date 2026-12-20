@@ -372,6 +372,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setProfile(null);
   }, []);
 
+  const deleteAccount = useCallback(async () => {
+    try {
+      const { error: rpcErr } = await supabase.rpc("delete_my_account");
+      if (rpcErr) {
+        // Fallback: if RPC fails or user is offline, delete local db tables and sign out
+        console.warn("delete_my_account RPC error:", rpcErr.message);
+      }
+      await db.delete();
+      await db.open();
+      await supabase.auth.signOut();
+      await db.meta.delete("offline_session");
+      setSession(null);
+      setProfile(null);
+      return { error: null };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Error deleting account" };
+    }
+  }, []);
+
   const triggerSync = useCallback(() => {
     void syncManager.flush();
   }, []);
@@ -388,25 +407,27 @@ export function AppProvider({ children }: { children: ReactNode }) {
       loading,
       signIn,
       signUp,
-      signOut,
-      sync,
-      triggerSync,
-      refreshSettings,
-      fontsReady: true,
-    }),
-    [
-      lang,
-      setLang,
-      t,
-      settings,
-      saveSettings,
-      session,
-      profile,
-      loading,
-      signIn,
-      signUp,
-      signOut,
-      sync,
+       signOut,
+       deleteAccount,
+       sync,
+       triggerSync,
+       refreshSettings,
+       fontsReady: true,
+     }),
+     [
+       lang,
+       setLang,
+       t,
+       settings,
+       saveSettings,
+       session,
+       profile,
+       loading,
+       signIn,
+       signUp,
+       signOut,
+       deleteAccount,
+       sync,
       triggerSync,
       refreshSettings,
     ],

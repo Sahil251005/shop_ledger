@@ -2,10 +2,13 @@ import { useApp } from "../context/AppContext";
 import { ChevronDown, RefreshCw, Wifi, WifiOff, CloudUpload, Cloud } from "lucide-react";
 import { cn, initials } from "../lib/utils";
 import { useState } from "react";
+import { ConfirmDialog, useToast } from "./ui";
 
 export function Header() {
-  const { t, settings, session, sync, triggerSync, setLang, lang, signOut } = useApp();
+  const { t, settings, session, sync, triggerSync, setLang, lang, signOut, deleteAccount } = useApp();
+  const { push } = useToast();
   const [menu, setMenu] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   const syncLabel = sync.syncing
     ? `${t("syncSyncing")} (${sync.pending})`
@@ -122,9 +125,36 @@ export function Header() {
           >
             {t("signOut")}
           </button>
+          <button
+            onClick={() => {
+              setMenu(false);
+              setDeleteConfirmOpen(true);
+            }}
+            className="w-full rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
+          >
+            {t("deleteAccount")}
+          </button>
         </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={deleteConfirmOpen}
+        title={t("deleteAccount")}
+        desc={t("deleteAccountDesc")}
+        confirmLabel={t("deleteAccountConfirm")}
+        cancelLabel={t("cancel")}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={async () => {
+          setDeleteConfirmOpen(false);
+          const res = await deleteAccount();
+          if (res.error) {
+            push(res.error, "error");
+          } else {
+            push(t("accountDeleted"));
+          }
+        }}
+      />
 
       <div className="h-px w-full bg-hair" />
     </header>

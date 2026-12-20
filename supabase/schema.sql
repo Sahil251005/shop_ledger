@@ -295,11 +295,27 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  uid uuid := auth.uid();
 begin
-  if auth.uid() is null then
+  if uid is null then
     raise exception 'Not authenticated';
   end if;
-  delete from auth.users where id = auth.uid();
+
+  -- Delete all shop data in correct order
+  delete from public.customer_notes;
+  delete from public.payment_history;
+  delete from public.bill_items;
+  delete from public.bills;
+  delete from public.purchase_history;
+  delete from public.product_variants;
+  delete from public.products;
+  delete from public.customers;
+  delete from public.shop_settings;
+  delete from public.profiles where id = uid;
+
+  -- Delete auth user
+  delete from auth.users where id = uid;
 end;
 $$;
 
