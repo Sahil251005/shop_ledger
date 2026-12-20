@@ -38,7 +38,8 @@ import {
   useToast,
 } from "../components/ui";
 import { addCustomerNote, deleteBill, recordPayment, saveCustomer } from "../lib/actions";
-import type { PaymentMode } from "../lib/types";
+import type { Customer, CustomerNote, PaymentMode } from "../lib/types";
+import { whatsappUrl } from "../lib/receipt";
 
 export default function CustomersScreen() {
   const { t } = useApp();
@@ -172,6 +173,7 @@ function CustomerProfile({
   const [tab, setTab] = useState<"overview" | "payments" | "notes">("overview");
   const [payOpen, setPayOpen] = useState(false);
   const [noteOpen, setNoteOpen] = useState(false);
+  const [selectedNote, setSelectedNote] = useState<CustomerNote | null>(null);
 
   const customer = balance.customer;
   const bills = useCustomerBills(balance.customerIds) ?? [];
@@ -373,7 +375,11 @@ function CustomerProfile({
                 </div>
               ) : (
                 notes.map((n) => (
-                  <div key={n.id} className="rounded-xl border border-hair bg-white px-3 py-2.5">
+                  <button
+                    key={n.id}
+                    onClick={() => setSelectedNote(n)}
+                    className="w-full rounded-xl border border-hair bg-white px-3 py-2.5 text-left active:bg-band"
+                  >
                     <p className="text-[12.5px] leading-relaxed text-ink">{n.note}</p>
                     <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-muted">
                       <span>{formatDate(n.created_at)}</span>
@@ -382,8 +388,9 @@ function CustomerProfile({
                           <CalendarClock className="h-3 w-3" /> {formatDate(n.follow_up_date)}
                         </span>
                       )}
+                      <MessageCircle className="ml-auto h-3.5 w-3.5 text-brand" />
                     </div>
-                  </div>
+                  </button>
                 ))
               )}
             </div>
@@ -398,6 +405,12 @@ function CustomerProfile({
         due={balance.due}
       />
       <NoteSheet open={noteOpen} onClose={() => setNoteOpen(false)} customerId={customer.id} />
+      <NoteDetailSheet
+        note={selectedNote}
+        onClose={() => setSelectedNote(null)}
+        customer={customer}
+        due={balance.due}
+      />
       <BillDetailSheet
         bill={billDetail}
         onClose={() => setSelectedBillId(null)}
@@ -560,6 +573,72 @@ function NoteSheet({
           <Input type="date" value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
         </Field>
       </div>
+    </Sheet>
+  );
+}
+
+function NoteDetailSheet({
+  note,
+  onClose,
+  customer,
+  due,
+}: {
+  note: CustomerNote | null;
+  onClose: () => void;
+  customer: Customer;
+  due: number;
+}) {
+  const { t, settings } = useApp();
+  const { push } = useToast();
+
+  const message = useMemo(() => {
+    if (!note) return "";
+    const lines = [`*${settings.shop_name}*`, "", note.note];
+    if (note.follow_up_date) {
+      lines.push("", `Follow-up: ${formatDate(note.follow_up_date)}`);
+    }
+    if (due > 0) {
+      lines.push("", `Pending: ${money(due)}`);
+    }
+    lines.push("", `- ${customer.name}`);
+    return lines.join("\n");
+  }, [note, settings.shop_name, due, customer.name]);
+
+  return (
+    <Sheet open={note != null} onClose={onClose} title={t("followUpNotes")}>
+      {note && (
+        <div>
+          <div className="rounded-2xl border border-hair bg-white px-3.5 py-3">
+            <p className="text-[13px] leading-relaxed text-ink">{note.note}</p>
+            <div className="mt-2 flex items-center gap-2 text-[10.5px] text-muted">
+              <span>{formatDate(note.created_at)}</span>
+              {note.follow_up_date && (
+                <span className="flex items-center gap-1 text-amber">
+                  <CalendarClock className="h-3 w-3" /> {formatDate(note.follow_up_date)}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 space-y-2">
+            <Button
+              full
+              onClick={() => {
+                if (!customer.phone) {
+                  push(t("customerPhone"), "error");
+                  return;
+                }
+                window.open(whatsappUrl(customer.phone, message), "_blank");
+              }}
+            >
+              <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}
+            </Button>
+            <Button variant="outline" full onClick={onClose}>
+              {t("close")}
+            </Button>
+          </div>
+        </div>
+      )}
     </Sheet>
   );
 }
