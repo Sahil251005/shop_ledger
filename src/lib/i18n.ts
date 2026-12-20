@@ -33,6 +33,11 @@ const en = {
   continueOffline: "Continue offline as owner",
   offlineNote: "No internet? You can still bill and sync later.",
   signOut: "Sign out",
+  deleteAccount: "Delete account",
+  deleteAccountDesc:
+    "This permanently deletes your login and profile. Your shop data stays in the database. This cannot be undone.",
+  deleteAccountConfirm: "Delete my account",
+  accountDeleted: "Account deleted",
   authError: "Could not sign in. Check your details and try again.",
   authOffline: "Supabase is unreachable. Continuing in offline mode.",
   demo: "Try the demo shop",
@@ -330,6 +335,11 @@ const mr: Dict = {
   continueOffline: "मालक म्हणून ऑफलाइन सुरू ठेवा",
   offlineNote: "इंटरनेट नाही? तरीही बिल करा आणि नंतर सिंक करा.",
   signOut: "साइन आउट",
+  deleteAccount: "खाते हटवा",
+  deleteAccountDesc:
+    "हे तुमचे लॉगिन आणि प्रोफाइल कायमचे हटवते. तुमची दुकानातील माहिती डेटाबेसमध्ये राहील. हे पूर्ववत करता येणार नाही.",
+  deleteAccountConfirm: "माझे खाते हटवा",
+  accountDeleted: "खाते हटवले",
   authError: "साइन इन होऊ शकले नाही. माहिती तपासा आणि पुन्हा प्रयत्न करा.",
   authOffline: "सुपाबेस उपलब्ध नाही. ऑफलाइन मोडमध्ये सुरू ठेवत आहोत.",
   demo: "डेमो दुकान पहा",

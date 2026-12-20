@@ -33,6 +33,7 @@ interface AppContextValue {
     role: Role,
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<{ error: string | null }>;
   sync: SyncState;
   triggerSync: () => void;
   refreshSettings: () => Promise<void>;
