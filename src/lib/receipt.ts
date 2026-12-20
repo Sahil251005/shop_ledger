@@ -36,6 +36,22 @@ export function buildWhatsAppReceipt({ settings, bill, items, due }: ReceiptInpu
   return lines.join("\n");
 }
 
+export function buildUpiRequest(
+  settings: ShopSettings,
+  items: Array<{ name: string; label?: string; qty: number }>,
+  amount: number,
+): string {
+  const lines: string[] = [`*${settings.shop_name}*`, ""];
+  for (const it of items) {
+    lines.push(`• ${it.qty} × ${it.name}${it.label ? ` (${it.label})` : ""}`);
+  }
+  lines.push("");
+  lines.push(`*Total: ${money(amount)}*`);
+  lines.push(`Pay via UPI: ${settings.upi_id}`);
+  lines.push(upiUri(settings, amount));
+  return lines.join("\n");
+}
+
 export function whatsappUrl(phone: string, text: string): string {
   const clean = phone.replace(/[^\d]/g, "");
   const target =

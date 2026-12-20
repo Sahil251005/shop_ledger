@@ -40,6 +40,8 @@ export default function BillScreen() {
   const [savedBillId, setSavedBillId] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
   const [qrAmount, setQrAmount] = useState(0);
+  const [qrItems, setQrItems] = useState<Array<{ name: string; label?: string; qty: number }>>([]);
+  const [qrPhone, setQrPhone] = useState<string | null>(null);
 
   const selectedCustomer = useMemo(
     () => customers?.find((c) => c.id === customerId) ?? null,
@@ -335,10 +337,24 @@ export default function BillScreen() {
                   />
                 </div>
                 <div className="flex items-center gap-1 rounded-xl bg-band p-1">
-                  {(["cash", "upi", "card"] as PaymentMode[]).map((m) => (
+                  {(["cash", "upi"] as PaymentMode[]).map((m) => (
                     <button
                       key={m}
-                      onClick={() => setMode(m)}
+                      onClick={() => {
+                        setMode(m);
+                        if (m === "upi" && lines.length > 0) {
+                          setQrAmount(due > 0 ? due : total);
+                          setQrItems(
+                            lines.map((l) => ({
+                              name: l.product.name,
+                              label: l.variant.label,
+                              qty: l.qty,
+                            })),
+                          );
+                          setQrPhone(selectedCustomer?.phone ?? null);
+                          setQrOpen(true);
+                        }
+                      }}
                       className={cn(
                         "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize",
                         mode === m ? "bg-white text-ink shadow-sm" : "text-muted",
@@ -364,6 +380,14 @@ export default function BillScreen() {
                 <button
                   onClick={() => {
                     setQrAmount(due);
+                    setQrItems(
+                      lines.map((l) => ({
+                        name: l.product.name,
+                        label: l.variant.label,
+                        qty: l.qty,
+                      })),
+                    );
+                    setQrPhone(selectedCustomer?.phone ?? null);
                     setQrOpen(true);
                   }}
                   className="flex items-center gap-1 text-[12px] font-semibold text-brand-dark"
@@ -395,14 +419,22 @@ export default function BillScreen() {
         open={showReceipt}
         onClose={() => setSavedBillId(null)}
         billId={savedBillId}
-        onQr={(amount) => {
+        onQr={(amount, items, phone) => {
           setQrAmount(amount);
+          setQrItems(items);
+          setQrPhone(phone);
           setQrOpen(true);
         }}
         onDone={() => setSavedBillId(null)}
       />
 
-      <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} />
+      <UpiQrModal
+        open={qrOpen}
+        onClose={() => setQrOpen(false)}
+        amount={qrAmount}
+        items={qrItems}
+        phone={qrPhone}
+      />
 
       <div className="h-2" />
     </div>
@@ -692,7 +724,7 @@ function ReceiptSheet({
   open: boolean;
   onClose: () => void;
   billId: string | null;
-  onQr: (amount: number) => void;
+  onQr: (amount: number, items: Array<{ name: string; label?: string; qty: number }>, phone: string | null) => void;
   onDone: () => void;
 }) {
   const { t, settings } = useApp();
@@ -705,6 +737,7 @@ function ReceiptSheet({
     due: number;
     items: Array<{ name: string; label: string | null; qty: number; price: number; line: number }>;
     customerId: string | null;
+    customerPhone: string | null;
   } | null>(null);
   const [loaded, setLoaded] = useState<string | null>(null);
 
@@ -715,6 +748,11 @@ function ReceiptSheet({
       const b = await db.bills.get(billId);
       if (!b) return;
       const items = await db.bill_items.where("bill_id").equals(billId).toArray();
+      let customerPhone: string | null = null;
+      if (b.customer_id) {
+        const cust = await db.customers.get(b.customer_id);
+        customerPhone = cust?.phone ?? null;
+      }
       setBill({
         number: b.bill_number,
         createdAt: b.created_at,
@@ -729,6 +767,7 @@ function ReceiptSheet({
           line: it.line_total,
         })),
         customerId: b.customer_id,
+        customerPhone,
       });
     })();
   }, [open, billId, loaded]);
@@ -752,11 +791,7 @@ function ReceiptSheet({
       })),
       due: bill.due,
     });
-    let phoneToUse = settings.phone;
-    if (bill.customerId) {
-      const cust = await db.customers.get(bill.customerId);
-      if (cust?.phone) phoneToUse = cust.phone;
-    }
+    const phoneToUse = bill.customerPhone ?? settings.phone;
     window.open(whatsappUrl(phoneToUse, text), "_blank");
   }
 
@@ -816,7 +851,17 @@ function ReceiptSheet({
               <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}
             </Button>
             {bill.due > 0 && (
-              <Button variant="soft" full onClick={() => onQr(bill.due)}>
+              <Button
+                variant="soft"
+                full
+                onClick={() =>
+                  onQr(
+                    bill.due,
+                    bill.items.map((i) => ({ name: i.name, label: i.label ?? undefined, qty: i.qty })),
+                    bill.customerPhone,
+                  )
+                }
+              >
                 <QrCode className="h-4 w-4" /> {t("upiQr")} · {money(bill.due)}
               </Button>
             )}
