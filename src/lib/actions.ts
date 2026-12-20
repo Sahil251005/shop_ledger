@@ -15,6 +15,7 @@ import type {
   ShopSettings,
 } from "./types";
 import { nowISO, round2, uid } from "./utils";
+import { normalizePhone } from "./dedupe";
 
 async function notifyQueued(): Promise<void> {
   await syncManager.refreshPending();
@@ -155,7 +156,17 @@ export async function saveCustomer(
   existingId?: string,
 ): Promise<Customer> {
   const now = nowISO();
-  const existing = existingId ? await db.customers.get(existingId) : undefined;
+  let targetId = existingId;
+  // Reuse an existing record with the same phone number instead of creating a
+  // duplicate customer (two rows for one person splits their bills).
+  if (!targetId && input.phone.trim()) {
+    const norm = normalizePhone(input.phone);
+    const match = (await db.customers.toArray()).find(
+      (c) => normalizePhone(c.phone) === norm,
+    );
+    if (match) targetId = match.id;
+  }
+  const existing = targetId ? await db.customers.get(targetId) : undefined;
   const customer: Customer = existing
     ? {
         ...existing,

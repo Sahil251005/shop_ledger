@@ -11,6 +11,7 @@ import type {
   PurchaseHistory,
 } from "../lib/types";
 import { round2 } from "../lib/utils";
+import { groupCustomers } from "./dedupe";
 
 export interface ProductWithVariants extends Product {
   variants: ProductVariant[];
@@ -53,6 +54,7 @@ export function useCustomers(): Customer[] | undefined {
 
 export interface CustomerBalance {
   customer: Customer;
+  customerIds: string[];
   billed: number;
   paid: number;
   due: number;
@@ -70,10 +72,12 @@ export function useCustomerBalances(): CustomerBalance[] | undefined {
       db.payment_history.toArray(),
     ]);
     const now = new Date();
-    return customers
-      .map((c) => {
-        const cb = bills.filter((b) => b.customer_id === c.id);
-        const cp = payments.filter((p) => p.customer_id === c.id);
+    return groupCustomers(customers)
+      .map((group) => {
+        const ids = new Set(group.ids);
+        const c = group.primary;
+        const cb = bills.filter((b) => b.customer_id && ids.has(b.customer_id));
+        const cp = payments.filter((p) => p.customer_id && ids.has(p.customer_id));
         const billed = round2(cb.reduce((s, b) => s + b.total_amount, 0));
         const paid = round2(cp.reduce((s, p) => s + p.amount, 0));
         const monthlyBills = cb.filter((b) => {
@@ -87,6 +91,7 @@ export function useCustomerBalances(): CustomerBalance[] | undefined {
         const dates = [...cb.map((b) => b.created_at), ...cp.map((p) => p.paid_at)].sort();
         return {
           customer: c,
+          customerIds: group.ids,
           billed,
           paid,
           due: round2(Math.max(0, billed - paid)),
@@ -141,31 +146,34 @@ export function useBills(): BillWithItems[] | undefined {
   }, []);
 }
 
-export function useCustomerNotes(customerId: string | null): CustomerNote[] | undefined {
+export function useCustomerNotes(customerIds: string[]): CustomerNote[] | undefined {
+  const key = customerIds.join(",");
   return useLiveQuery(async () => {
-    if (!customerId) return [];
-    const notes = await db.customer_notes.where("customer_id").equals(customerId).toArray();
+    if (!customerIds.length) return [];
+    const notes = await db.customer_notes.where("customer_id").anyOf(customerIds).toArray();
     return notes.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  }, [customerId]);
+  }, [key]);
 }
 
-export function useCustomerPayments(customerId: string | null): PaymentHistory[] | undefined {
+export function useCustomerPayments(customerIds: string[]): PaymentHistory[] | undefined {
+  const key = customerIds.join(",");
   return useLiveQuery(async () => {
-    if (!customerId) return [];
+    if (!customerIds.length) return [];
     const payments = await db.payment_history
       .where("customer_id")
-      .equals(customerId)
+      .anyOf(customerIds)
       .toArray();
     return payments.sort((a, b) => b.paid_at.localeCompare(a.paid_at));
-  }, [customerId]);
+  }, [key]);
 }
 
-export function useCustomerBills(customerId: string | null): Bill[] | undefined {
+export function useCustomerBills(customerIds: string[]): Bill[] | undefined {
+  const key = customerIds.join(",");
   return useLiveQuery(async () => {
-    if (!customerId) return [];
-    const bills = await db.bills.where("customer_id").equals(customerId).toArray();
+    if (!customerIds.length) return [];
+    const bills = await db.bills.where("customer_id").anyOf(customerIds).toArray();
     return bills.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  }, [customerId]);
+  }, [key]);
 }
 
 export interface PurchaseWithProduct extends PurchaseHistory {

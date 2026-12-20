@@ -174,9 +174,9 @@ function CustomerProfile({
   const [noteOpen, setNoteOpen] = useState(false);
 
   const customer = balance.customer;
-  const bills = useCustomerBills(customer.id) ?? [];
-  const payments = useCustomerPayments(customer.id) ?? [];
-  const notes = useCustomerNotes(customer.id) ?? [];
+  const bills = useCustomerBills(balance.customerIds) ?? [];
+  const payments = useCustomerPayments(balance.customerIds) ?? [];
+  const notes = useCustomerNotes(balance.customerIds) ?? [];
   const [selectedBillId, setSelectedBillId] = useState<string | null>(null);
   const [billDetail, setBillDetail] = useState<BillWithItems | null>(null);
   const [qrAmount, setQrAmount] = useState(0);

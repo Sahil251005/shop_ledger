@@ -10,6 +10,7 @@ import {
 import { supabase } from "../lib/supabase";
 import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
 import { syncManager, type SyncState } from "../lib/sync";
+import { mergeDuplicateCustomers } from "../lib/dedupe";
 import type { Lang, LocalSession, Profile, Role, ShopSettings } from "../lib/types";
 import { translate, type Dict } from "../lib/i18n";
 import { withTimeout } from "../lib/utils";
@@ -172,6 +173,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const boot = useCallback(async () => {
     await ensureBaseData();
+    // One-time repair: collapse customer records that were created twice for
+    // the same phone number so their bills live under a single customer.
+    try {
+      const merged = await mergeDuplicateCustomers();
+      if (merged > 0) void syncManager.flush();
+    } catch {
+      /* best-effort cleanup */
+    }
     const storedLang = await getMeta<Lang>("lang");
     const s = (await db.shop_settings.get(SHOP_SETTINGS_ID)) ?? DEFAULT_SETTINGS;
     const initialLang = storedLang ?? s.default_lang ?? "en";
