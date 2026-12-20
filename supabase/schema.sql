@@ -315,7 +315,7 @@ create or replace function public.delete_my_account()
 returns void
 language plpgsql
 security definer
-set search_path = public
+set search_path = public, auth
 as $$
 declare
   uid uuid := auth.uid();
@@ -324,7 +324,7 @@ begin
     raise exception 'Not authenticated';
   end if;
 
-  -- Delete all shop data in correct order
+  -- Delete all shop data
   delete from public.customer_notes;
   delete from public.payment_history;
   delete from public.bill_items;
@@ -336,7 +336,7 @@ begin
   delete from public.shop_settings;
   delete from public.profiles where id = uid;
 
-  -- Delete auth user
+  -- Delete from auth.users (requires security definer + search_path auth)
   delete from auth.users where id = uid;
 end;
 $$;
