@@ -57,6 +57,17 @@ export default function StockScreen() {
   const [stockEdit, setStockEdit] = useState<ProductWithVariants | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ProductWithVariants | null>(null);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = products ?? [];
+    if (!q) return list;
+    return list.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        p.variants.some((v) => v.label.toLowerCase().includes(q)),
+    );
+  }, [products, query]);
+
   const filteredPurchases = useMemo(() => {
     const list = purchases ?? [];
     return list.filter((p) => {
