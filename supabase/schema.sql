@@ -285,7 +285,29 @@ begin
 end;
 $$;
 
-grant execute on function public.claim_customer_account() to authenticated;
+grant execute on function public.delete_my_account() to authenticated;
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.profiles (id, role, full_name, phone)
+  values (
+    new.id,
+    coalesce(new.raw_user_meta_data->>'role', 'customer'),
+    coalesce(new.raw_user_meta_data->>'full_name', new.email),
+    new.raw_user_meta_data->>'phone'
+  )
+  on conflict (id) do update
+    set role = excluded.role,
+        full_name = excluded.full_name,
+        phone = excluded.phone;
+  return new;
+end;
+$$;
 
 -- Owner/customer can permanently delete their own login + profile.
 -- Shop data (products, customers, bills, payments) is intentionally kept.
