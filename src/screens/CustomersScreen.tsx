@@ -375,22 +375,38 @@ function CustomerProfile({
                 </div>
               ) : (
                 notes.map((n) => (
-                  <button
+                  <div
                     key={n.id}
-                    onClick={() => setSelectedNote(n)}
-                    className="w-full rounded-xl border border-hair bg-white px-3 py-2.5 text-left active:bg-band"
+                    className="flex items-stretch gap-2 rounded-xl border border-hair bg-white"
                   >
-                    <p className="text-[12.5px] leading-relaxed text-ink">{n.note}</p>
-                    <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-muted">
-                      <span>{formatDate(n.created_at)}</span>
-                      {n.follow_up_date && (
-                        <span className="flex items-center gap-1 text-amber">
-                          <CalendarClock className="h-3 w-3" /> {formatDate(n.follow_up_date)}
-                        </span>
-                      )}
-                      <MessageCircle className="ml-auto h-3.5 w-3.5 text-brand" />
-                    </div>
-                  </button>
+                    <button
+                      onClick={() => setSelectedNote(n)}
+                      className="min-w-0 flex-1 px-3 py-2.5 text-left active:bg-band"
+                    >
+                      <p className="text-[12.5px] leading-relaxed text-ink">{n.note}</p>
+                      <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-muted">
+                        <span>{formatDate(n.created_at)}</span>
+                        {n.follow_up_date && (
+                          <span className="flex items-center gap-1 text-amber">
+                            <CalendarClock className="h-3 w-3" /> {formatDate(n.follow_up_date)}
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                    <button
+                      aria-label={t("shareWhatsApp")}
+                      onClick={() => {
+                        if (!customer.phone) {
+                          push(t("customerPhone"), "error");
+                          return;
+                        }
+                        window.open(whatsappUrl(customer.phone, noteMessage(n, settings.shop_name, balance.due, customer.name)), "_blank");
+                      }}
+                      className="grid w-11 place-items-center rounded-r-xl border-l border-hair text-brand active:bg-mint-soft"
+                    >
+                      <MessageCircle className="h-4 w-4" />
+                    </button>
+                  </div>
                 ))
               )}
             </div>
@@ -577,6 +593,18 @@ function NoteSheet({
   );
 }
 
+function noteMessage(note: CustomerNote, shopName: string, due: number, customerName: string): string {
+  const lines = [`*${shopName}*`, "", note.note];
+  if (note.follow_up_date) {
+    lines.push("", `Follow-up: ${formatDate(note.follow_up_date)}`);
+  }
+  if (due > 0) {
+    lines.push("", `Pending: ${money(due)}`);
+  }
+  lines.push("", `- ${customerName}`);
+  return lines.join("\n");
+}
+
 function NoteDetailSheet({
   note,
   onClose,
@@ -591,18 +619,10 @@ function NoteDetailSheet({
   const { t, settings } = useApp();
   const { push } = useToast();
 
-  const message = useMemo(() => {
-    if (!note) return "";
-    const lines = [`*${settings.shop_name}*`, "", note.note];
-    if (note.follow_up_date) {
-      lines.push("", `Follow-up: ${formatDate(note.follow_up_date)}`);
-    }
-    if (due > 0) {
-      lines.push("", `Pending: ${money(due)}`);
-    }
-    lines.push("", `- ${customer.name}`);
-    return lines.join("\n");
-  }, [note, settings.shop_name, due, customer.name]);
+  const message = useMemo(
+    () => (note ? noteMessage(note, settings.shop_name, due, customer.name) : ""),
+    [note, settings.shop_name, due, customer.name],
+  );
 
   return (
     <Sheet open={note != null} onClose={onClose} title={t("followUpNotes")}>
