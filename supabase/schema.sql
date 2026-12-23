@@ -193,7 +193,10 @@ begin
     coalesce(new.raw_user_meta_data->>'full_name', new.email),
     new.raw_user_meta_data->>'phone'
   )
-  on conflict (id) do nothing;
+  on conflict (id) do update
+    set role = excluded.role,
+        full_name = excluded.full_name,
+        phone = excluded.phone;
   return new;
 end;
 $$;
@@ -285,32 +288,10 @@ begin
 end;
 $$;
 
-grant execute on function public.delete_my_account() to authenticated;
-
-create or replace function public.handle_new_user()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  insert into public.profiles (id, role, full_name, phone)
-  values (
-    new.id,
-    coalesce(new.raw_user_meta_data->>'role', 'customer'),
-    coalesce(new.raw_user_meta_data->>'full_name', new.email),
-    new.raw_user_meta_data->>'phone'
-  )
-  on conflict (id) do update
-    set role = excluded.role,
-        full_name = excluded.full_name,
-        phone = excluded.phone;
-  return new;
-end;
-$$;
-
--- Owner/customer can permanently delete their own login + profile.
--- Shop data (products, customers, bills, payments) is intentionally kept.
+-- Permanently delete the signed-in user's account.
+-- Owner: wipes the entire shop (single-shop app) and re-seeds default settings.
+-- Customer: unlinks their login from the shop customer record but keeps the
+-- owner's ledger/bills intact. Then removes the profile and the auth user.
 create or replace function public.delete_my_account()
 returns void
 language plpgsql
@@ -319,24 +300,33 @@ set search_path = public, auth
 as $$
 declare
   uid uuid := auth.uid();
+  my_role text;
 begin
   if uid is null then
     raise exception 'Not authenticated';
   end if;
 
-  -- Delete all shop data
-  delete from public.customer_notes;
-  delete from public.payment_history;
-  delete from public.bill_items;
-  delete from public.bills;
-  delete from public.purchase_history;
-  delete from public.product_variants;
-  delete from public.products;
-  delete from public.customers;
-  delete from public.shop_settings;
-  delete from public.profiles where id = uid;
+  select role into my_role from public.profiles where id = uid;
 
-  -- Delete from auth.users (requires security definer + search_path auth)
+  if my_role = 'owner' then
+    delete from public.customer_notes;
+    delete from public.payment_history;
+    delete from public.bill_items;
+    delete from public.bills;
+    delete from public.purchase_history;
+    delete from public.product_variants;
+    delete from public.products;
+    delete from public.customers;
+    delete from public.shop_settings;
+
+    insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)
+    values ('00000000-0000-0000-0000-000000000001', 'My Shop', '9834224045@ybl', '919834224045', 'BILL', 'en')
+    on conflict (id) do nothing;
+  else
+    update public.customers set user_id = null where user_id = uid;
+  end if;
+
+  delete from public.profiles where id = uid;
   delete from auth.users where id = uid;
 end;
 $$;

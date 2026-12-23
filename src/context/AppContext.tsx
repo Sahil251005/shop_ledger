@@ -390,6 +390,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         10000,
       );
       if (rpcErr) {
+        console.error("delete_my_account failed:", rpcErr.message);
         return { error: t("deleteAccountFailed") };
       }
 
@@ -399,6 +400,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         10000,
       );
       if (!userErr && userData?.user) {
+        console.error("delete_my_account: auth user still exists after RPC");
         return { error: t("deleteAccountFailed") };
       }
 
