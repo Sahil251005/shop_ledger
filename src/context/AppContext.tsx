@@ -277,6 +277,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
         if (error) return { error: error.message };
 
+        // Supabase's anti-enumeration behavior: signing up with an email that
+        // already exists returns a fake user with an empty identities array and
+        // no session instead of an error. Reject it and never cache a profile.
+        if (
+          data.user &&
+          Array.isArray(data.user.identities) &&
+          data.user.identities.length === 0
+        ) {
+          return { error: t("emailAlreadyRegistered") };
+        }
+
         if (data.user) {
           // Persist the chosen role server-side first. The new account's profile
           // row is created by the DB trigger; if a session is already active we
@@ -358,7 +369,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return { error: e instanceof Error ? e.message : "Network error" };
       }
     },
-    [loadProfileFor],
+    [loadProfileFor, t],
   );
 
   const signOut = useCallback(async () => {
@@ -374,22 +385,41 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const deleteAccount = useCallback(async () => {
     try {
-      const { error: rpcErr } = await supabase.rpc("delete_my_account");
+      const { error: rpcErr } = await withTimeout(
+        Promise.resolve(supabase.rpc("delete_my_account")),
+        10000,
+      );
       if (rpcErr) {
-        // Fallback: if RPC fails or user is offline, delete local db tables and sign out
-        console.warn("delete_my_account RPC error:", rpcErr.message);
+        return { error: t("deleteAccountFailed") };
       }
-      await db.delete();
-      await db.open();
-      await supabase.auth.signOut();
-      await db.meta.delete("offline_session");
+
+      // Confirm the auth user is actually gone before wiping local data.
+      const { data: userData, error: userErr } = await withTimeout(
+        Promise.resolve(supabase.auth.getUser()),
+        10000,
+      );
+      if (!userErr && userData?.user) {
+        return { error: t("deleteAccountFailed") };
+      }
+
+      try {
+        await supabase.auth.signOut();
+      } catch {
+        /* ignore */
+      }
+      try {
+        await db.delete();
+      } catch {
+        /* ignore */
+      }
       setSession(null);
       setProfile(null);
+      window.location.replace("/");
       return { error: null };
     } catch (e) {
-      return { error: e instanceof Error ? e.message : "Error deleting account" };
+      return { error: e instanceof Error ? e.message : t("deleteAccountFailed") };
     }
-  }, []);
+  }, [t]);
 
   const triggerSync = useCallback(() => {
     void syncManager.flush();
