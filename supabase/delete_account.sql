@@ -22,15 +22,15 @@ begin
 
   if my_role = 'owner' then
     -- Owner of this single-shop app: remove every shop record.
-    delete from public.customer_notes;
-    delete from public.payment_history;
-    delete from public.bill_items;
-    delete from public.bills;
-    delete from public.purchase_history;
-    delete from public.product_variants;
-    delete from public.products;
-    delete from public.customers;
-    delete from public.shop_settings;
+    delete from public.customer_notes where true;
+    delete from public.payment_history where true;
+    delete from public.bill_items where true;
+    delete from public.bills where true;
+    delete from public.purchase_history where true;
+    delete from public.product_variants where true;
+    delete from public.products where true;
+    delete from public.customers where true;
+    delete from public.shop_settings where true;
 
     -- Restore a clean default shop so the next owner signup starts fresh.
     insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)

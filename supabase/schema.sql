@@ -309,15 +309,15 @@ begin
   select role into my_role from public.profiles where id = uid;
 
   if my_role = 'owner' then
-    delete from public.customer_notes;
-    delete from public.payment_history;
-    delete from public.bill_items;
-    delete from public.bills;
-    delete from public.purchase_history;
-    delete from public.product_variants;
-    delete from public.products;
-    delete from public.customers;
-    delete from public.shop_settings;
+    delete from public.customer_notes where true;
+    delete from public.payment_history where true;
+    delete from public.bill_items where true;
+    delete from public.bills where true;
+    delete from public.purchase_history where true;
+    delete from public.product_variants where true;
+    delete from public.products where true;
+    delete from public.customers where true;
+    delete from public.shop_settings where true;
 
     insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)
     values ('00000000-0000-0000-0000-000000000001', 'My Shop', '9834224045@ybl', '919834224045', 'BILL', 'en')
