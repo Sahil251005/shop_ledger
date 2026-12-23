@@ -19,17 +19,42 @@ create table if not exists public.profiles (
 );
 
 -- ============================================================
--- 2. shop_settings (single row)
+-- 2. shop_settings (one row per owner)
 -- ============================================================
 create table if not exists public.shop_settings (
   id            uuid primary key default gen_random_uuid(),
+  owner_id      uuid references auth.users(id) on delete cascade,
   shop_name     text not null default 'My Shop',
-  upi_id        text not null default '9834224045@ybl',
-  phone         text not null default '919834224045',
+  upi_id        text not null default '',
+  phone         text not null default '',
   bill_prefix   text not null default 'BILL',
   default_lang  text not null default 'en' check (default_lang in ('en','mr')),
   updated_at    timestamptz not null default now()
 );
+
+-- Upgrade an existing single-row install to per-owner settings.
+alter table public.shop_settings
+  add column if not exists owner_id uuid references auth.users(id) on delete cascade;
+
+-- Copy the legacy global row into the current owner's own row (id = owner id),
+-- then drop the shared row. No-op on a fresh install / already-migrated DB.
+insert into public.shop_settings
+  (id, owner_id, shop_name, upi_id, phone, bill_prefix, default_lang, updated_at)
+select p.id, p.id, s.shop_name, s.upi_id, s.phone, s.bill_prefix, s.default_lang, s.updated_at
+from public.shop_settings s
+cross join (
+  select id from public.profiles where role = 'owner' order by created_at asc limit 1
+) p
+where s.owner_id is null
+  and not exists (select 1 from public.shop_settings x where x.owner_id = p.id)
+on conflict (id) do nothing;
+
+delete from public.shop_settings s
+where s.owner_id is null
+  and exists (select 1 from public.shop_settings x where x.owner_id is not null);
+
+create unique index if not exists idx_shop_settings_owner
+  on public.shop_settings(owner_id) where owner_id is not null;
 
 -- ============================================================
 -- 3. customers
@@ -197,6 +222,21 @@ begin
     set role = excluded.role,
         full_name = excluded.full_name,
         phone = excluded.phone;
+
+  -- Every owner gets their own settings row, starting with a blank UPI ID
+  -- that they must fill in before a QR code can be generated.
+  if coalesce(new.raw_user_meta_data->>'role', 'customer') = 'owner' then
+    insert into public.shop_settings (id, owner_id, shop_name, upi_id, phone)
+    values (
+      new.id,
+      new.id,
+      coalesce(new.raw_user_meta_data->>'full_name', 'My Shop'),
+      '',
+      coalesce(new.raw_user_meta_data->>'phone', '')
+    )
+    on conflict (id) do nothing;
+  end if;
+
   return new;
 end;
 $$;
@@ -289,7 +329,7 @@ end;
 $$;
 
 -- Permanently delete the signed-in user's account.
--- Owner: wipes the entire shop (single-shop app) and re-seeds default settings.
+-- Owner: wipes the entire shop (single-shop app) including their settings.
 -- Customer: unlinks their login from the shop customer record but keeps the
 -- owner's ledger/bills intact. Then removes the profile and the auth user.
 create or replace function public.delete_my_account()
@@ -317,11 +357,7 @@ begin
     delete from public.product_variants where true;
     delete from public.products where true;
     delete from public.customers where true;
-    delete from public.shop_settings where true;
-
-    insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)
-    values ('00000000-0000-0000-0000-000000000001', 'My Shop', '9834224045@ybl', '919834224045', 'BILL', 'en')
-    on conflict (id) do nothing;
+    delete from public.shop_settings where owner_id = uid or owner_id is null;
   else
     update public.customers set user_id = null where user_id = uid;
   end if;
@@ -369,11 +405,11 @@ create policy profiles_insert_self on public.profiles
 -- ============================================================
 drop policy if exists shop_settings_select on public.shop_settings;
 create policy shop_settings_select on public.shop_settings
-  for select using (true);
+  for select using (auth.uid() is not null);
 
 drop policy if exists shop_settings_write on public.shop_settings;
 create policy shop_settings_write on public.shop_settings
-  for all using (public.is_owner()) with check (public.is_owner());
+  for all using (owner_id = auth.uid()) with check (owner_id = auth.uid());
 
 -- ============================================================
 -- Policies: customers
@@ -488,9 +524,4 @@ drop policy if exists product_images_owner_delete on storage.objects;
 create policy product_images_owner_delete on storage.objects
   for delete using (bucket_id = 'product-images' and public.is_owner());
 
--- ============================================================
--- Seed default shop settings (id fixed so upserts are stable)
--- ============================================================
-insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)
-values ('00000000-0000-0000-0000-000000000001', 'My Shop', '9834224045@ybl', '919834224045', 'BILL', 'en')
-on conflict (id) do nothing;
+-- (No global settings seed: each owner gets a row via handle_new_user.)

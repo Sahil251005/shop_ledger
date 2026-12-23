@@ -20,7 +20,7 @@ import { Badge, Button, Divider, EmptyState, Input, Sheet, useToast } from "../c
 import { UpiQrModal } from "../components/UpiQrModal";
 import { recordPayment, saveBill, saveCustomer } from "../lib/actions";
 import { useFrequentItems } from "../lib/frequent";
-import { buildWhatsAppReceipt, whatsappUrl } from "../lib/receipt";
+import { buildWhatsAppReceipt, hasUpiId, whatsappUrl } from "../lib/receipt";
 import { db } from "../lib/db";
 
 export default function BillScreen() {
@@ -343,6 +343,10 @@ export default function BillScreen() {
                       onClick={() => {
                         setMode(m);
                         if (m === "upi" && lines.length > 0) {
+                          if (!hasUpiId(settings)) {
+                            push(t("upiNotSet"), "info");
+                            return;
+                          }
                           setQrAmount(due > 0 ? due : total);
                           setQrItems(
                             lines.map((l) => ({
@@ -379,6 +383,10 @@ export default function BillScreen() {
                 <span className="text-[11.5px] font-medium text-muted">{t("amountDue")}</span>
                 <button
                   onClick={() => {
+                    if (!hasUpiId(settings)) {
+                      push(t("upiNotSet"), "info");
+                      return;
+                    }
                     setQrAmount(due);
                     setQrItems(
                       lines.map((l) => ({
@@ -791,8 +799,12 @@ function ReceiptSheet({
       })),
       due: bill.due,
     });
-    const phoneToUse = bill.customerPhone ?? settings.phone;
-    window.open(whatsappUrl(phoneToUse, text), "_blank");
+    const url = whatsappUrl(bill.customerPhone ?? "", text);
+    if (!url) {
+      push(t("addCustomerPhone"), "info");
+      return;
+    }
+    window.open(url, "_blank");
   }
 
   async function collect() {
@@ -847,10 +859,13 @@ function ReceiptSheet({
           </div>
 
           <div className="mt-4 space-y-2">
-            <Button full onClick={share}>
+            <Button full disabled={!bill.customerPhone} onClick={share}>
               <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}
             </Button>
-            {bill.due > 0 && (
+            {!bill.customerPhone && (
+              <p className="text-center text-[11.5px] text-muted">{t("addCustomerPhone")}</p>
+            )}
+            {bill.due > 0 && hasUpiId(settings) && (
               <Button
                 variant="soft"
                 full
@@ -864,6 +879,9 @@ function ReceiptSheet({
               >
                 <QrCode className="h-4 w-4" /> {t("upiQr")} · {money(bill.due)}
               </Button>
+            )}
+            {bill.due > 0 && !hasUpiId(settings) && (
+              <p className="text-center text-[11.5px] text-muted">{t("upiNotSet")}</p>
             )}
             {bill.due > 0 && (
               <Button variant="outline" full onClick={collect}>

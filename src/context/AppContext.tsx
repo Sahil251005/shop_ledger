@@ -44,9 +44,10 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 const DEFAULT_SETTINGS: ShopSettings = {
   id: SHOP_SETTINGS_ID,
+  owner_id: null,
   shop_name: "My Shop",
-  upi_id: "9834224045@ybl",
-  phone: "919834224045",
+  upi_id: "",
+  phone: "",
   bill_prefix: "BILL",
   default_lang: "en",
   updated_at: new Date().toISOString(),
@@ -67,27 +68,101 @@ export function AppProvider({ children }: { children: ReactNode }) {
     void setMeta("lang", l);
   }, []);
 
-  const refreshSettings = useCallback(async () => {
-    const s = await db.shop_settings.get(SHOP_SETTINGS_ID);
-    if (s) setSettings(s);
+  const loadSettingsFor = useCallback(async (userId: string, role: Role) => {
+    if (role === "owner") {
+      // Settings are per owner and keyed by the owner's user id.
+      let s = await db.shop_settings.get(userId);
+      if (!s) {
+        // Adopt the legacy single settings row (pre per-owner version).
+        const legacy = await db.shop_settings.get(SHOP_SETTINGS_ID);
+        if (legacy) {
+          s = { ...legacy, id: userId, owner_id: userId };
+          await db.shop_settings.put(s);
+          await db.shop_settings.delete(SHOP_SETTINGS_ID);
+        }
+      }
+      if (!s) {
+        // Fresh device: fetch this owner's settings from the server.
+        try {
+          const { data } = await withTimeout(
+            Promise.resolve(
+              supabase
+                .from("shop_settings")
+                .select("*")
+                .eq("owner_id", userId)
+                .limit(1),
+            ),
+            7000,
+          );
+          if (data && data[0]) {
+            s = { ...(data[0] as ShopSettings), id: userId, owner_id: userId };
+            await db.shop_settings.put(s);
+          }
+        } catch {
+          /* offline — fall through to defaults */
+        }
+      }
+      if (!s) {
+        s = { ...DEFAULT_SETTINGS, id: userId, owner_id: userId };
+        await db.shop_settings.put(s);
+      }
+      setSettings(s);
+      return s;
+    }
+
+    // Customer: show the shop owner's settings (single-shop app).
+    try {
+      const { data } = await withTimeout(
+        Promise.resolve(
+          supabase
+            .from("shop_settings")
+            .select("*")
+            .not("owner_id", "is", null)
+            .limit(1),
+        ),
+        7000,
+      );
+      if (data && data[0]) {
+        const row = data[0] as ShopSettings;
+        await db.shop_settings.put(row);
+        setSettings(row);
+        return row;
+      }
+    } catch {
+      /* offline — fall back to local copy */
+    }
+    const local = await db.shop_settings.toCollection().first();
+    if (local) setSettings(local);
+    return local ?? null;
   }, []);
 
-  const saveSettings = useCallback(async (patch: Partial<ShopSettings>) => {
-    const current = (await db.shop_settings.get(SHOP_SETTINGS_ID)) ?? DEFAULT_SETTINGS;
-    const next: ShopSettings = {
-      ...current,
-      ...patch,
-      id: SHOP_SETTINGS_ID,
-      updated_at: new Date().toISOString(),
-    };
-    await db.shop_settings.put(next);
-    setSettings(next);
-    try {
-      await supabase.from("shop_settings").upsert(next);
-    } catch {
-      /* offline, keep local */
-    }
-  }, []);
+  const refreshSettings = useCallback(async () => {
+    if (!session) return;
+    await loadSettingsFor(session.userId, session.role);
+  }, [session, loadSettingsFor]);
+
+  const saveSettings = useCallback(
+    async (patch: Partial<ShopSettings>) => {
+      const isOwner = profile?.role === "owner";
+      const next: ShopSettings = {
+        ...settings,
+        ...patch,
+        id: isOwner ? profile.id : settings.id,
+        owner_id: isOwner ? profile.id : settings.owner_id,
+        updated_at: new Date().toISOString(),
+      };
+      await db.shop_settings.put(next);
+      setSettings(next);
+      if (next.owner_id) {
+        try {
+          await supabase.from("shop_settings").upsert(next);
+        } catch {
+          /* offline, keep local */
+        }
+      }
+    },
+    [profile, settings],
+  );
 
   const fetchServerProfile = useCallback(
     async (userId: string): Promise<{ reachable: boolean; data: Profile | null }> => {
@@ -161,6 +236,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         offline: !server.reachable,
       });
 
+      // Load the correct per-owner settings (or the shop's settings for a
+      // customer). Owners resolve locally and quickly; customers may need a
+      // network round-trip, so don't block the session on it.
+      if (role === "owner") {
+        await loadSettingsFor(userId, role);
+      } else {
+        void loadSettingsFor(userId, role);
+      }
+
       // If we couldn't verify the role, retry shortly so a slow network
       // still converges to the correct (owner) view.
       if (!server.reachable && typeof navigator !== "undefined" && navigator.onLine) {
@@ -169,7 +253,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
       return role;
     },
-    [fetchServerProfile],
+    [fetchServerProfile, loadSettingsFor],
   );
 
   const boot = useCallback(async () => {
@@ -183,10 +267,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       /* best-effort cleanup */
     }
     const storedLang = await getMeta<Lang>("lang");
-    const s = (await db.shop_settings.get(SHOP_SETTINGS_ID)) ?? DEFAULT_SETTINGS;
-    const initialLang = storedLang ?? s.default_lang ?? "en";
+    const existingSettings = await db.shop_settings.toCollection().first();
+    const initialLang = storedLang ?? existingSettings?.default_lang ?? "en";
     setLangState(initialLang);
-    setSettings(s);
+    if (existingSettings) setSettings(existingSettings);
 
     try {
       const { data } = await withTimeout(supabase.auth.getSession(), 6000);
@@ -250,7 +334,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await db.meta.delete("offline_session");
           const role = await loadProfileFor(data.user.id, data.user.email ?? "");
           if (role === "owner") {
-            void syncManager.pullOwnerData();
+            void syncManager.pullOwnerData(data.user.id);
           } else {
             void syncManager.pullCustomerData(data.user.id);
           }
@@ -345,7 +429,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
               serverRole = await loadProfileFor(data.user.id, email);
             }
             if (serverRole === "owner") {
-              void syncManager.pullOwnerData();
+              void syncManager.pullOwnerData(data.user.id);
             } else {
               void syncManager.pullCustomerData(data.user.id);
             }
@@ -359,7 +443,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
               full_name: fullName,
               offline: false,
             });
-            if (role === "customer") {
+            if (role === "owner") {
+              await loadSettingsFor(data.user.id, role);
+            } else {
               void syncManager.pullCustomerData(data.user.id);
             }
           }

@@ -175,7 +175,7 @@ class SyncManager {
     }
   }
 
-  async pullOwnerData(): Promise<void> {
+  async pullOwnerData(userId?: string): Promise<void> {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     try {
       const queued = await db.sync_queue.toArray();
@@ -213,7 +213,9 @@ class SyncManager {
       }
       await db.meta.put({ key: "bill_seq", value: maxSeq });
 
-      const { data: settings } = await supabase.from("shop_settings").select("*").limit(1);
+      let settingsQuery = supabase.from("shop_settings").select("*");
+      if (userId) settingsQuery = settingsQuery.eq("owner_id", userId);
+      const { data: settings } = await settingsQuery.limit(1);
       if (settings && settings[0]) await db.shop_settings.put(settings[0]);
       await db.meta.put({ key: "last_pull", value: nowISO() });
     } catch (err) {
@@ -228,6 +230,19 @@ class SyncManager {
         await supabase.rpc("claim_customer_account");
       } catch {
         /* claim is best-effort */
+      }
+      // Customer needs the shop owner's settings (shop name, UPI, QR).
+      try {
+        const { data: shopSettings } = await supabase
+          .from("shop_settings")
+          .select("*")
+          .not("owner_id", "is", null)
+          .limit(1);
+        if (shopSettings && shopSettings[0]) {
+          await db.shop_settings.put(shopSettings[0]);
+        }
+      } catch {
+        /* best-effort */
       }
       const { data: customers } = await supabase
         .from("customers")

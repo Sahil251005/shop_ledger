@@ -191,6 +191,8 @@ function AccountTab({
   payments: Array<{ id: string; amount: number; paid_at: string; payment_mode: string }>;
 }) {
   const { t, settings, session, signOut } = useApp();
+  const shopPhoneReady = settings.phone.replace(/[^\d]/g, "").length >= 10;
+  const shopUpiReady = settings.upi_id.trim().includes("@");
   return (
     <div className="space-y-3 px-4 pt-3">
       <div className="rounded-2xl border border-hair bg-white p-4">
@@ -223,13 +225,18 @@ function AccountTab({
       <div className="rounded-2xl border border-hair bg-white p-4">
         <p className="mb-2 text-[13px] font-semibold text-ink">{t("shopContact")}</p>
         <p className="text-[13px] font-bold text-ink">{settings.shop_name}</p>
-        <p className="text-[12px] text-muted tnum">+{settings.phone}</p>
-        <p className="text-[12px] text-muted tnum">{settings.upi_id}</p>
+        {shopPhoneReady && (
+          <p className="text-[12px] text-muted tnum">+{settings.phone}</p>
+        )}
+        {shopUpiReady && (
+          <p className="text-[12px] text-muted tnum">{settings.upi_id}</p>
+        )}
         <div className="mt-3 flex gap-2">
           <Button
             variant="soft"
             size="sm"
             className="flex-1"
+            disabled={!shopPhoneReady}
             onClick={() => (window.location.href = `tel:+${settings.phone}`)}
           >
             <Phone className="h-3.5 w-3.5" /> {t("callCustomer")}
@@ -238,6 +245,7 @@ function AccountTab({
             variant="soft"
             size="sm"
             className="flex-1"
+            disabled={!shopPhoneReady}
             onClick={() =>
               window.open(
                 `https://wa.me/${settings.phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(
@@ -294,6 +302,7 @@ function BillSheet({
   onQr: (amount: number) => void;
 }) {
   const { t, settings } = useApp();
+  const shopUpiReady = settings.upi_id.trim().includes("@");
   return (
     <Sheet open={bill != null} onClose={onClose} title={t("billDetails")}>
       {bill && (
@@ -360,16 +369,21 @@ function BillSheet({
           </div>
 
           {bill.due > 0 ? (
-            <Button full className="mt-3" onClick={() => onQr(bill.due)}>
-              <QrCode className="h-4 w-4" /> {t("upiPay")} · {money(bill.due)}
-            </Button>
+            shopUpiReady ? (
+              <Button full className="mt-3" onClick={() => onQr(bill.due)}>
+                <QrCode className="h-4 w-4" /> {t("upiPay")} · {money(bill.due)}
+              </Button>
+            ) : (
+              <p className="mt-3 text-center text-[11.5px] text-muted">{t("upiNotSet")}</p>
+            )
           ) : (
             <div className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-mint-soft py-2.5 text-[12.5px] font-semibold text-brand-dark">
               <CheckCircle2 className="h-4 w-4" /> {t("allClear")}
             </div>
           )}
           <p className="mt-3 text-center text-[11px] text-muted">
-            {t("payTo")} {settings.shop_name} · {settings.upi_id}
+            {t("payTo")} {settings.shop_name}
+            {shopUpiReady ? ` · ${settings.upi_id}` : ""}
           </p>
         </div>
       )}

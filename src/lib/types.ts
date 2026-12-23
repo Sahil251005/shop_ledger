@@ -13,6 +13,7 @@ export interface Profile {
 
 export interface ShopSettings {
   id: string;
+  owner_id: string | null;
   shop_name: string;
   upi_id: string;
   phone: string;

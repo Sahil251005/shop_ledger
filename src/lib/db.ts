@@ -73,19 +73,8 @@ export async function setMeta(key: string, value: unknown): Promise<void> {
 }
 
 export async function ensureBaseData(): Promise<void> {
-  const existing = await db.shop_settings.get(SHOP_SETTINGS_ID);
-  if (!existing) {
-    const now = nowISO();
-    await db.shop_settings.put({
-      id: SHOP_SETTINGS_ID,
-      shop_name: "My Shop",
-      upi_id: "9834224045@ybl",
-      phone: "919834224045",
-      bill_prefix: "BILL",
-      default_lang: "en",
-      updated_at: now,
-    });
-  }
+  // Settings are now per-owner and created when an owner signs in / signs up,
+  // so there is no shared global settings row to seed here.
 }
 
 export async function seedDemoData(): Promise<void> {
@@ -100,9 +89,10 @@ export async function seedDemoData(): Promise<void> {
   const now = nowISO();
   const settings: ShopSettings = {
     id: SHOP_SETTINGS_ID,
+    owner_id: null,
     shop_name: "Shree Sai Kirana",
-    upi_id: "9834224045@ybl",
-    phone: "919834224045",
+    upi_id: "",
+    phone: "",
     bill_prefix: "BILL",
     default_lang: "en",
     updated_at: now,

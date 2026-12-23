@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { X, Copy, MessageCircle } from "lucide-react";
 import { useApp } from "../context/AppContext";
-import { buildUpiRequest, upiUri, whatsappUrl } from "../lib/receipt";
+import { buildUpiRequest, hasUpiId, upiUri, whatsappUrl } from "../lib/receipt";
 import { money } from "../lib/utils";
 import { Button, Sheet, useToast } from "./ui";
 
@@ -24,6 +24,10 @@ export function UpiQrModal({
   const { settings, t } = useApp();
   const { push } = useToast();
   const uri = useMemo(() => upiUri(settings, amount), [settings, amount]);
+  const upiReady = hasUpiId(settings);
+  const phoneReady = (phone ?? "").replace(/[^\d]/g, "").length >= 10;
+
+  if (!upiReady) return null;
 
   return (
     <Sheet open={open} onClose={onClose} title={title ?? t("upiQr")}>
@@ -60,14 +64,26 @@ export function UpiQrModal({
           </Button>
           <Button
             full
+            disabled={!phoneReady}
             onClick={() => {
               const text = buildUpiRequest(settings, items ?? [], amount);
-              window.open(whatsappUrl(phone ?? settings.phone, text), "_blank");
+              const url = whatsappUrl(phone ?? "", text);
+              if (!url) {
+                push(t("addCustomerPhone"), "info");
+                return;
+              }
+              window.open(url, "_blank");
             }}
           >
             <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}
           </Button>
         </div>
+
+        {!phoneReady && (
+          <p className="mt-2 text-center text-[11.5px] text-muted">
+            {t("addCustomerPhone")}
+          </p>
+        )}
 
         <button
           onClick={onClose}

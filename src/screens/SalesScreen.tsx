@@ -33,7 +33,7 @@ import {
 } from "../components/ui";
 import { deleteBill, recordPayment } from "../lib/actions";
 import { UpiQrModal } from "../components/UpiQrModal";
-import { buildWhatsAppReceipt, whatsappUrl } from "../lib/receipt";
+import { buildWhatsAppReceipt, hasUpiId, isValidUpiId, whatsappUrl } from "../lib/receipt";
 
 type Filter = "all" | "today" | "month" | "unpaid";
 
@@ -47,6 +47,7 @@ export default function SalesScreen() {
   const [detail, setDetail] = useState<BillWithItems | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<BillWithItems | null>(null);
   const [qrAmount, setQrAmount] = useState(0);
+  const [qrPhone, setQrPhone] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
 
   const filtered = useMemo(() => {
@@ -193,8 +194,9 @@ export default function SalesScreen() {
           setDetail(null);
           setDeleteTarget(b);
         }}
-        onQr={(amt) => {
+        onQr={(amt, phone) => {
           setQrAmount(amt);
+          setQrPhone(phone ?? null);
           setQrOpen(true);
         }}
       />
@@ -215,7 +217,7 @@ export default function SalesScreen() {
         }}
       />
 
-      <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} />
+      <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} phone={qrPhone} />
     </div>
   );
 }
@@ -252,7 +254,7 @@ export function BillDetailSheet({
   bill: BillWithItems | null;
   onClose: () => void;
   onDelete: (b: BillWithItems) => void;
-  onQr: (amount: number) => void;
+  onQr: (amount: number, phone?: string | null) => void;
 }) {
   const { t, settings } = useApp();
   const { push } = useToast();
@@ -265,8 +267,13 @@ export function BillDetailSheet({
       items: bill.items,
       due: bill.due,
     });
-    const phone = bill.customer?.phone || settings.phone;
-    window.open(whatsappUrl(phone, text), "_blank");
+    const phone = bill.customer?.phone || "";
+    const url = whatsappUrl(phone, text);
+    if (!url) {
+      push(t("addCustomerPhone"), "info");
+      return;
+    }
+    window.open(url, "_blank");
   }
 
   async function collect() {
@@ -324,11 +331,11 @@ export function BillDetailSheet({
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-2">
-            <Button variant="soft" onClick={share}>
+            <Button variant="soft" onClick={share} disabled={!bill.customer?.phone}>
               <MessageCircle className="h-4 w-4" /> {t("share")}
             </Button>
-            {bill.due > 0 ? (
-              <Button onClick={() => onQr(bill.due)}>
+            {bill.due > 0 && hasUpiId(settings) ? (
+              <Button onClick={() => onQr(bill.due, bill.customer?.phone ?? null)}>
                 <QrCode className="h-4 w-4" /> {t("upiQr")}
               </Button>
             ) : (
@@ -337,6 +344,9 @@ export function BillDetailSheet({
               </Button>
             )}
           </div>
+          {!bill.customer?.phone && (
+            <p className="mt-2 text-center text-[11.5px] text-muted">{t("addCustomerPhone")}</p>
+          )}
 
           {bill.due > 0 && (
             <Button variant="outline" full className="mt-2" onClick={collect}>
@@ -414,11 +424,16 @@ function SettingsTab({
   }, [settings.shop_name, settings.upi_id, settings.phone, settings.bill_prefix, settings.default_lang]);
 
   async function save() {
+    const trimmedUpi = upiId.trim();
+    if (trimmedUpi && !isValidUpiId(trimmedUpi)) {
+      push(t("invalidUpi"), "error");
+      return;
+    }
     setBusy(true);
     await saveSettings({
       shop_name: shopName.trim() || settings.shop_name,
-      upi_id: upiId.trim() || settings.upi_id,
-      phone: phone.trim() || settings.phone,
+      upi_id: trimmedUpi,
+      phone: phone.trim(),
       bill_prefix: prefix.trim() || settings.bill_prefix,
       default_lang: defaultLang,
     });
@@ -451,8 +466,15 @@ function SettingsTab({
               <Input value={shopName} onChange={(e) => setShopName(e.target.value)} />
             </Field>
             <Field label={t("upiId")} hint="example@ybl">
-              <Input value={upiId} onChange={(e) => setUpiId(e.target.value)} />
+              <Input
+                value={upiId}
+                onChange={(e) => setUpiId(e.target.value)}
+                placeholder="yourname@bank"
+              />
             </Field>
+            {!upiId.trim() && (
+              <p className="text-[11.5px] text-muted">{t("upiNotSet")}</p>
+            )}
             <Field label={t("phone")}>
               <Input
                 value={phone}

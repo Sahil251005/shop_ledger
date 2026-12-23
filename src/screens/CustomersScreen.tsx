@@ -261,10 +261,12 @@ function CustomerProfile({
                 return;
               }
               const text = `${t("reminderText")} ${settings.shop_name}: ${money(balance.due)}`;
-              window.open(
-                `https://wa.me/${customer.phone.replace(/[^\d]/g, "")}?text=${encodeURIComponent(text)}`,
-                "_blank",
-              );
+              const url = whatsappUrl(customer.phone, text);
+              if (!url) {
+                push(t("addCustomerPhone"), "error");
+                return;
+              }
+              window.open(url, "_blank");
             }}
           >
             <MessageCircle className="h-3.5 w-3.5" /> {t("whatsapp")}
@@ -400,7 +402,12 @@ function CustomerProfile({
                           push(t("customerPhone"), "error");
                           return;
                         }
-                        window.open(whatsappUrl(customer.phone, noteMessage(n, settings.shop_name, balance.due, customer.name)), "_blank");
+                        const url = whatsappUrl(customer.phone, noteMessage(n, settings.shop_name, balance.due, customer.name));
+                        if (!url) {
+                          push(t("addCustomerPhone"), "error");
+                          return;
+                        }
+                        window.open(url, "_blank");
                       }}
                       className="grid w-11 place-items-center rounded-r-xl border-l border-hair text-brand active:bg-mint-soft"
                     >
@@ -648,7 +655,12 @@ function NoteDetailSheet({
                   push(t("customerPhone"), "error");
                   return;
                 }
-                window.open(whatsappUrl(customer.phone, message), "_blank");
+                const url = whatsappUrl(customer.phone, message);
+                if (!url) {
+                  push(t("addCustomerPhone"), "error");
+                  return;
+                }
+                window.open(url, "_blank");
               }}
             >
               <MessageCircle className="h-4 w-4" /> {t("shareWhatsApp")}

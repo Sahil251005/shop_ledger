@@ -8,6 +8,15 @@ interface ReceiptInput {
   due: number;
 }
 
+export function isValidUpiId(value: string): boolean {
+  const v = value.trim();
+  return /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9.\-_]{2,}$/.test(v);
+}
+
+export function hasUpiId(settings: ShopSettings): boolean {
+  return isValidUpiId(settings.upi_id);
+}
+
 export function buildWhatsAppReceipt({ settings, bill, items, due }: ReceiptInput): string {
   const lines: string[] = [];
   lines.push(`*${settings.shop_name}*`);
@@ -27,9 +36,9 @@ export function buildWhatsAppReceipt({ settings, bill, items, due }: ReceiptInpu
   lines.push(`*Total Payable: ${money(bill.total_amount)}*`);
   lines.push(`Paid: ${money(bill.paid_amount)}`);
   lines.push(`Balance Due: ${money(due)}`);
-  if (due > 0) {
+  if (due > 0 && hasUpiId(settings)) {
     lines.push("");
-    lines.push(`Pay via UPI: ${settings.upi_id}`);
+    lines.push(`Pay via UPI: ${settings.upi_id.trim()}`);
   }
   lines.push("");
   lines.push("Thank you for shopping with us!");
@@ -47,24 +56,20 @@ export function buildUpiRequest(
   }
   lines.push("");
   lines.push(`*Total: ${money(amount)}*`);
-  lines.push(`Pay via UPI: ${settings.upi_id}`);
+  lines.push(`Pay via UPI: ${settings.upi_id.trim()}`);
   lines.push(upiUri(settings, amount));
   return lines.join("\n");
 }
 
 export function whatsappUrl(phone: string, text: string): string {
-  const clean = phone.replace(/[^\d]/g, "");
-  const target =
-    clean.length === 10
-      ? `91${clean}`
-      : clean.length > 10
-        ? clean
-        : "919834224045";
+  const clean = (phone ?? "").replace(/[^\d]/g, "");
+  if (clean.length < 10) return "";
+  const target = clean.length === 10 ? `91${clean}` : clean;
   return `https://wa.me/${target}?text=${encodeURIComponent(text)}`;
 }
 
 export function upiUri(settings: ShopSettings, amount: number): string {
-  return `upi://pay?pa=${settings.upi_id}&pn=${encodeURIComponent(
+  return `upi://pay?pa=${settings.upi_id.trim()}&pn=${encodeURIComponent(
     settings.shop_name,
   )}&am=${amount.toFixed(2)}&cu=INR`;
 }

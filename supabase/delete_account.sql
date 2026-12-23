@@ -30,12 +30,7 @@ begin
     delete from public.product_variants where true;
     delete from public.products where true;
     delete from public.customers where true;
-    delete from public.shop_settings where true;
-
-    -- Restore a clean default shop so the next owner signup starts fresh.
-    insert into public.shop_settings (id, shop_name, upi_id, phone, bill_prefix, default_lang)
-    values ('00000000-0000-0000-0000-000000000001', 'My Shop', '9834224045@ybl', '919834224045', 'BILL', 'en')
-    on conflict (id) do nothing;
+    delete from public.shop_settings where owner_id = uid or owner_id is null;
   else
     -- Customer: keep the shop owner's ledger, only unlink this login.
     update public.customers set user_id = null where user_id = uid;
