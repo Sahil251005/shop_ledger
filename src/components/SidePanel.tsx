@@ -1,38 +1,26 @@
 import { useEffect, useState } from "react";
 import {
-  BarChart3,
-  Boxes,
   ChevronRight,
   Download,
   HelpCircle,
   LogOut,
   Moon,
-  ReceiptText,
   RefreshCw,
   Settings,
-  Sun,
   Store,
+  Sun,
   Trash2,
   TrendingUp,
-  Users,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { cn, initials } from "../lib/utils";
 import { ConfirmDialog, useToast } from "./ui";
 
-export type PanelDest =
-  | "bill"
-  | "stock"
-  | "customers"
-  | "sales"
-  | "profit"
-  | "settings"
-  | "export"
-  | "help";
+export type PanelDest = "profit" | "settings" | "export" | "help";
 
 type Item = {
   key: PanelDest;
-  icon: typeof ReceiptText;
+  icon: typeof TrendingUp;
   label: string;
 };
 
@@ -68,19 +56,12 @@ export function SidePanel({
   const items: Item[] =
     role === "owner"
       ? [
-          { key: "bill", icon: ReceiptText, label: t("navBill") },
-          { key: "stock", icon: Boxes, label: t("navStock") },
-          { key: "customers", icon: Users, label: t("navCustomers") },
-          { key: "sales", icon: BarChart3, label: t("navSales") },
           { key: "profit", icon: TrendingUp, label: t("navProfit") },
           { key: "export", icon: Download, label: t("exportBills") },
           { key: "settings", icon: Settings, label: t("shopSettings") },
           { key: "help", icon: HelpCircle, label: t("howToUse") },
         ]
-      : [
-          { key: "bill", icon: ReceiptText, label: t("myBills") },
-          { key: "help", icon: HelpCircle, label: t("howToUse") },
-        ];
+      : [{ key: "help", icon: HelpCircle, label: t("howToUse") }];
 
   const name =
     role === "owner" ? settings.shop_name : session?.full_name || t("customerLabel");
@@ -175,7 +156,7 @@ export function SidePanel({
             >
               <span
                 className={cn(
-                  "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
+                  "absolute top-0.5 h-4 w-4 rounded-full bg-surface shadow-sm transition-all",
                   theme === "dark" ? "left-[18px]" : "left-0.5",
                 )}
               />
