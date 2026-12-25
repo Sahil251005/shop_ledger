@@ -43,13 +43,18 @@ import { BillExportSheet } from "../components/BillExportSheet";
 import ProfitScreen from "./ProfitScreen";
 
 type Filter = "all" | "today" | "month" | "unpaid";
-type SalesTab = "history" | "profit" | "settings";
+export type SalesTab = "history" | "profit" | "settings";
 
-export default function SalesScreen() {
+export default function SalesScreen({
+  tab: controlledTab,
+  onTabChange,
+}: { tab?: SalesTab; onTabChange?: (tab: SalesTab) => void } = {}) {
   const { t, settings, saveSettings, lang, setLang } = useApp();
   const { push } = useToast();
   const bills = useBills();
-  const [tab, setTab] = useState<SalesTab>("history");
+  const [localTab, setLocalTab] = useState<SalesTab>("history");
+  const tab = controlledTab ?? localTab;
+  const setTab = onTabChange ?? setLocalTab;
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<BillWithItems | null>(null);

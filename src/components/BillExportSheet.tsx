@@ -9,18 +9,16 @@ import { Button, Field, Input, Select, Sheet, useToast } from "./ui";
 type Scope = "all" | "range" | "month" | "bill";
 type Format = "pdf" | "csv";
 
-export function BillExportSheet({
-  open,
-  onClose,
+export function BillExportPanel({
   bills,
   title,
   defaultScope = "range",
+  onDone,
 }: {
-  open: boolean;
-  onClose: () => void;
   bills: Bill[];
   title?: string;
   defaultScope?: Scope;
+  onDone?: () => void;
 }) {
   const { t, settings } = useApp();
   const { push } = useToast();
@@ -38,12 +36,10 @@ export function BillExportSheet({
   );
 
   useEffect(() => {
-    if (!open) return;
-    setScope(defaultScope);
     setBillId((prev) =>
       sortedBills.some((b) => b.id === prev) ? prev : sortedBills[0]?.id ?? "",
     );
-  }, [open, defaultScope, sortedBills]);
+  }, [sortedBills]);
 
   const selected = useMemo(() => {
     if (scope === "bill") return sortedBills.filter((b) => b.id === billId);
@@ -102,7 +98,7 @@ export function BillExportSheet({
         await exportBillsCsv(selected, base);
       }
       push(t("exported"));
-      onClose();
+      onDone?.();
     } catch {
       push(t("exportFailed"), "error");
     } finally {
@@ -111,7 +107,7 @@ export function BillExportSheet({
   }
 
   return (
-    <Sheet open={open} onClose={onClose} title={t("exportBills")}>
+    <>
       <p className="text-[12px] leading-relaxed text-muted">{t("exportBillsDesc")}</p>
 
       <div className="mt-4">
@@ -210,15 +206,36 @@ export function BillExportSheet({
         </div>
       </div>
 
-      <Button
-        full
-        className="mt-4"
-        onClick={generate}
-        loading={busy}
-        disabled={selected.length === 0}
-      >
+      <Button full className="mt-4" onClick={generate} loading={busy} disabled={selected.length === 0}>
         <Download className="h-4 w-4" /> {busy ? t("generating") : t("export")}
       </Button>
+    </>
+  );
+}
+
+export function BillExportSheet({
+  open,
+  onClose,
+  bills,
+  title,
+  defaultScope = "range",
+}: {
+  open: boolean;
+  onClose: () => void;
+  bills: Bill[];
+  title?: string;
+  defaultScope?: Scope;
+}) {
+  const { t } = useApp();
+  return (
+    <Sheet open={open} onClose={onClose} title={t("exportBills")}>
+      <BillExportPanel
+        key={open ? "open" : "closed"}
+        bills={bills}
+        title={title}
+        defaultScope={defaultScope}
+        onDone={onClose}
+      />
     </Sheet>
   );
 }

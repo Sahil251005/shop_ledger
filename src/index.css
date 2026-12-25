@@ -92,6 +92,18 @@ body {
   animation: pulseSoft 1.4s ease-in-out infinite;
 }
 
+@keyframes slideInLeft {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+.animate-slide-in-left {
+  animation: slideInLeft 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
 input,
 select,
 textarea,

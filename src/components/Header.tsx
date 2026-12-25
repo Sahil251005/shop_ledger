@@ -1,10 +1,10 @@
 import { useApp } from "../context/AppContext";
-import { ChevronDown, RefreshCw, Wifi, WifiOff, CloudUpload, Cloud } from "lucide-react";
+import { ChevronDown, Menu, RefreshCw, Wifi, WifiOff, CloudUpload, Cloud } from "lucide-react";
 import { cn, initials } from "../lib/utils";
 import { useState } from "react";
 import { ConfirmDialog, useToast } from "./ui";
 
-export function Header() {
+export function Header({ onOpenPanel }: { onOpenPanel?: () => void }) {
   const { t, settings, session, sync, triggerSync, setLang, lang, signOut, deleteAccount } = useApp();
   const { push } = useToast();
   const [menu, setMenu] = useState(false);
@@ -21,10 +21,20 @@ export function Header() {
   return (
     <header className="sticky top-0 z-30 bg-white/95 pt-[env(safe-area-inset-top)]">
       <div className="flex h-16 items-center justify-between px-5">
-        <button
-          onClick={() => setMenu((v) => !v)}
-          className="flex min-w-0 items-center gap-2.5"
-        >
+        <div className="flex min-w-0 items-center gap-1">
+          {onOpenPanel && (
+            <button
+              onClick={onOpenPanel}
+              aria-label={t("menu")}
+              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink active:bg-band"
+            >
+              <Menu className="h-[21px] w-[21px]" strokeWidth={2.2} />
+            </button>
+          )}
+          <button
+            onClick={() => setMenu((v) => !v)}
+            className="flex min-w-0 items-center gap-2.5"
+          >
           <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-[13px] font-extrabold text-white">
             {initials(session?.role === "owner" ? settings.shop_name : (session?.full_name || "Customer"))}
           </div>
@@ -37,7 +47,8 @@ export function Header() {
             </p>
           </div>
           <ChevronDown className={cn("h-3.5 w-3.5 shrink-0 text-muted transition", menu && "rotate-180")} />
-        </button>
+          </button>
+        </div>
 
         <div className="flex items-center gap-2">
           <div className="flex items-center rounded-full bg-band p-0.5 text-[10.5px] font-bold">

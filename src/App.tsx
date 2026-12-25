@@ -2,19 +2,27 @@ import { useState } from "react";
 import { useApp } from "./context/AppContext";
 import { Header, OfflineBanner } from "./components/Header";
 import { BottomNav, CustomerTabs, type Tab } from "./components/BottomNav";
+import { SidePanel, type PanelDest } from "./components/SidePanel";
 import { ToastProvider } from "./components/ui";
 import AuthScreen from "./components/AuthScreen";
 import BillScreen from "./screens/BillScreen";
 import StockScreen from "./screens/StockScreen";
 import CustomersScreen from "./screens/CustomersScreen";
-import SalesScreen from "./screens/SalesScreen";
+import SalesScreen, { type SalesTab } from "./screens/SalesScreen";
 import CustomerView from "./screens/CustomerView";
+import ExportScreen from "./screens/ExportScreen";
+import HelpScreen from "./screens/HelpScreen";
 import { Store } from "lucide-react";
+
+type Overlay = "export" | "help" | null;
 
 function Shell() {
   const { loading, session, t } = useApp();
   const [tab, setTab] = useState<Tab>("bill");
+  const [salesTab, setSalesTab] = useState<SalesTab>("history");
   const [customerTab, setCustomerTab] = useState<"bills" | "account">("bills");
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [panelOpen, setPanelOpen] = useState(false);
 
   if (loading) {
     return (
@@ -36,32 +44,96 @@ function Shell() {
   }
 
   if (session.role === "customer") {
+    function navigate(dest: PanelDest) {
+      if (dest === "help") {
+        setOverlay("help");
+        return;
+      }
+      setOverlay(null);
+      setCustomerTab("bills");
+    }
+
     return (
       <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-band">
-        <Header />
+        <Header onOpenPanel={() => setPanelOpen(true)} />
         <OfflineBanner />
         <main className="pb-[96px]">
-          <CustomerView tab={customerTab} />
+          <div key={overlay ?? customerTab} className="animate-fade-up">
+            {overlay === "help" ? (
+              <HelpScreen onBack={() => setOverlay(null)} />
+            ) : (
+              <CustomerView tab={customerTab} />
+            )}
+          </div>
         </main>
-        <CustomerTabs active={customerTab} onChange={setCustomerTab} />
+        <CustomerTabs
+          active={customerTab}
+          onChange={(next) => {
+            setOverlay(null);
+            setCustomerTab(next);
+          }}
+        />
+        <SidePanel
+          open={panelOpen}
+          onClose={() => setPanelOpen(false)}
+          role="customer"
+          onNavigate={navigate}
+        />
         <SyncHidden />
       </div>
     );
   }
 
+  function navigate(dest: PanelDest) {
+    if (dest === "export" || dest === "help") {
+      setOverlay(dest);
+      return;
+    }
+    setOverlay(null);
+    if (dest === "profit") {
+      setTab("sales");
+      setSalesTab("profit");
+      return;
+    }
+    setTab(dest);
+    if (dest === "sales") setSalesTab("history");
+  }
+
   return (
     <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-band">
-      <Header />
+      <Header onOpenPanel={() => setPanelOpen(true)} />
       <OfflineBanner />
       <main className="pb-[96px]">
-        <div key={tab} className="animate-fade-up">
-          {tab === "bill" && <BillScreen />}
-          {tab === "stock" && <StockScreen />}
-          {tab === "customers" && <CustomersScreen />}
-          {tab === "sales" && <SalesScreen />}
-        </div>
+        {overlay === "export" ? (
+          <div className="animate-fade-up">
+            <ExportScreen onBack={() => setOverlay(null)} />
+          </div>
+        ) : overlay === "help" ? (
+          <div className="animate-fade-up">
+            <HelpScreen onBack={() => setOverlay(null)} />
+          </div>
+        ) : (
+          <div key={tab} className="animate-fade-up">
+            {tab === "bill" && <BillScreen />}
+            {tab === "stock" && <StockScreen />}
+            {tab === "customers" && <CustomersScreen />}
+            {tab === "sales" && <SalesScreen tab={salesTab} onTabChange={setSalesTab} />}
+          </div>
+        )}
       </main>
-      <BottomNav active={tab} onChange={setTab} />
+      <BottomNav
+        active={tab}
+        onChange={(next) => {
+          setOverlay(null);
+          setTab(next);
+        }}
+      />
+      <SidePanel
+        open={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        role="owner"
+        onNavigate={navigate}
+      />
       <SyncHidden />
     </div>
   );
