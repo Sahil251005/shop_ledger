@@ -57,7 +57,6 @@ class SyncManager {
   }
 
   setOnline(online: boolean) {
-    if (this.state.online === online) return;
     this.state.online = online;
     this.emit();
     if (online) void this.flush();
@@ -164,7 +163,8 @@ class SyncManager {
           if (item.id != null) await db.sync_queue.delete(item.id);
         }
       }
-      this.state.online = true;
+      this.state.online = navigator.onLine;
+      this.state.lastError = null;
       if (!this.state.lastError) this.state.lastSyncedAt = nowISO();
     } catch (err) {
       this.state.lastError = err instanceof Error ? err.message : String(err);
@@ -179,6 +179,22 @@ class SyncManager {
   async pullOwnerData(userId?: string): Promise<void> {
     if (typeof navigator !== "undefined" && navigator.onLine === false) return;
     try {
+      // If online and queue is empty, ensure local DB reflects remote server state cleanly
+      const qCount = await db.sync_queue.count();
+      if (qCount === 0 && userId) {
+        // clear old local records before pulling fresh owner data
+        await Promise.all([
+          db.products.clear(),
+          db.product_variants.clear(),
+          db.customers.clear(),
+          db.bills.clear(),
+          db.bill_items.clear(),
+          db.payment_history.clear(),
+          db.purchase_history.clear(),
+          db.customer_notes.clear(),
+          db.expenses.clear(),
+        ]);
+      }
       const queued = await db.sync_queue.toArray();
       const pendingByTable = new Map<SyncTable, Set<string>>();
       for (const q of queued) {

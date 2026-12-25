@@ -1,3 +1,25 @@
+
+export async function clearLocalDatabase(): Promise<void> {
+  try {
+    await Promise.all([
+      db.products.clear(),
+      db.product_variants.clear(),
+      db.customers.clear(),
+      db.bills.clear(),
+      db.bill_items.clear(),
+      db.payment_history.clear(),
+      db.purchase_history.clear(),
+      db.customer_notes.clear(),
+      db.expenses.clear(),
+      db.sync_queue.clear(),
+      db.shop_settings.clear(),
+    ]);
+    await db.meta.delete("demo_seeded");
+    await db.meta.delete("last_pull");
+  } catch (e) {
+    console.error("clearLocalDatabase error:", e);
+  }
+}
 import Dexie, { type Table } from "dexie";
 import type {
   Bill,

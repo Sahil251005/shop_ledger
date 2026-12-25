@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "../lib/supabase";
-import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
+import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID, clearLocalDatabase } from "../lib/db";
 import { syncManager, type SyncState } from "../lib/sync";
 import { mergeDuplicateCustomers } from "../lib/dedupe";
 import type { Lang, LocalSession, Profile, Role, ShopSettings, Theme } from "../lib/types";
@@ -363,7 +363,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         );
         if (error) return { error: error.message };
         if (data.user) {
-          await db.meta.delete("offline_session");
+          await clearLocalDatabase();
           const role = await loadProfileFor(data.user.id, data.user.email ?? "");
           if (role === "owner") {
             void syncManager.pullOwnerData(data.user.id);
@@ -496,7 +496,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } catch {
       /* ignore */
     }
-    await db.meta.delete("offline_session");
+    await clearLocalDatabase();
     setSession(null);
     setProfile(null);
   }, []);
