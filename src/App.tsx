@@ -11,10 +11,11 @@ import CustomersScreen from "./screens/CustomersScreen";
 import SalesScreen, { type SalesTab } from "./screens/SalesScreen";
 import CustomerView from "./screens/CustomerView";
 import ExportScreen from "./screens/ExportScreen";
+import ShopSettingsScreen from "./screens/ShopSettingsScreen";
 import HelpScreen from "./screens/HelpScreen";
 import { Store } from "lucide-react";
 
-type Overlay = "export" | "help" | null;
+type Overlay = "export" | "help" | "settings" | null;
 
 function Shell() {
   const { loading, session, t } = useApp();
@@ -85,7 +86,7 @@ function Shell() {
   }
 
   function navigate(dest: PanelDest) {
-    if (dest === "export" || dest === "help") {
+    if (dest === "export" || dest === "help" || dest === "settings") {
       setOverlay(dest);
       return;
     }
@@ -93,11 +94,6 @@ function Shell() {
     if (dest === "profit") {
       setTab("sales");
       setSalesTab("profit");
-      return;
-    }
-    if (dest === "settings") {
-      setTab("sales");
-      setSalesTab("settings");
       return;
     }
     setTab(dest);
@@ -109,7 +105,11 @@ function Shell() {
       <Header onOpenPanel={() => setPanelOpen(true)} />
       <OfflineBanner />
       <main className="pb-[96px]">
-        {overlay === "export" ? (
+        {overlay === "settings" ? (
+          <div className="animate-fade-up">
+            <ShopSettingsScreen onBack={() => setOverlay(null)} />
+          </div>
+        ) : overlay === "export" ? (
           <div className="animate-fade-up">
             <ExportScreen onBack={() => setOverlay(null)} />
           </div>
