@@ -121,15 +121,8 @@ class SyncManager {
     this.emit();
 
     try {
-      const { data: auth } = await supabase.auth.getSession();
-      if (!auth.session) {
-        // If local offline owner session is active, push data without requiring Supabase session
-        const offlineSession = await db.meta.get("offline_session");
-        if (!offlineSession) {
-          this.state.lastError = "Not signed in — changes stay on this device.";
-          return;
-        }
-      }
+
+
 
       for (const table of SYNC_ORDER) {
         const batch = await db.sync_queue.where("table").equals(table).sortBy("id");
