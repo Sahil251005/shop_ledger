@@ -86,7 +86,6 @@ export default function ProfitScreen() {
     return (
       <AllExpensesPage
         expenses={expenses ?? []}
-        netProfit={metrics.net}
         onBack={() => setShowAllExpenses(false)}
       />
     );
@@ -383,11 +382,9 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
 
 function AllExpensesPage({
   expenses,
-  netProfit,
   onBack,
 }: {
   expenses: Expense[];
-  netProfit: number;
   onBack: () => void;
 }) {
   const { t } = useApp();
@@ -412,7 +409,6 @@ function AllExpensesPage({
       </div>
 
       <div className="mt-3 px-4">
-        <ExpenseForm netProfit={netProfit} />
         <ExpenseList expenses={expenses} />
       </div>
     </div>
