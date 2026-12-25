@@ -364,6 +364,8 @@ export async function deleteExpense(expenseId: string): Promise<void> {
     /* offline */
   }
 }
+
+export async function setVariantStock(variantId: string, stock: number): Promise<void> {
   const variant = await db.product_variants.get(variantId);
   if (!variant) return;
   const next = Math.max(0, Math.round(stock));

@@ -92,10 +92,15 @@ create table if not exists public.product_variants (
   product_id      uuid not null references public.products(id) on delete cascade,
   label           text not null,
   price           numeric(12,2) not null default 0,
+  buying_price    numeric(12,2) not null default 0,
   stock_qty       integer not null default 0,
   client_sync_id  uuid not null unique,
   updated_at      timestamptz not null default now()
 );
+
+-- Upgrade existing installs that predate buying-price tracking.
+alter table public.product_variants
+  add column if not exists buying_price numeric(12,2) not null default 0;
 
 -- ============================================================
 -- 6. purchase_history
@@ -170,6 +175,19 @@ create table if not exists public.customer_notes (
 );
 
 -- ============================================================
+-- 11. expenses (owner-recorded running costs)
+-- ============================================================
+create table if not exists public.expenses (
+  id              uuid primary key default gen_random_uuid(),
+  amount          numeric(12,2) not null default 0,
+  category        text not null default 'General',
+  note            text,
+  expense_date    date not null default current_date,
+  client_sync_id  uuid not null unique,
+  updated_at      timestamptz not null default now()
+);
+
+-- ============================================================
 -- Indexes
 -- ============================================================
 create index if not exists idx_customers_user_id        on public.customers(user_id);
@@ -184,6 +202,7 @@ create index if not exists idx_payment_history_customer on public.payment_histor
 create index if not exists idx_customer_notes_customer  on public.customer_notes(customer_id);
 create index if not exists idx_bills_client_sync        on public.bills(client_sync_id);
 create index if not exists idx_products_client_sync     on public.products(client_sync_id);
+create index if not exists idx_expenses_date            on public.expenses(expense_date desc);
 
 -- ============================================================
 -- Helper: is_owner()
@@ -349,6 +368,7 @@ begin
   select role into my_role from public.profiles where id = uid;
 
   if my_role = 'owner' then
+    delete from public.expenses where true;
     delete from public.customer_notes where true;
     delete from public.payment_history where true;
     delete from public.bill_items where true;
@@ -383,6 +403,7 @@ alter table public.bills            enable row level security;
 alter table public.bill_items       enable row level security;
 alter table public.payment_history  enable row level security;
 alter table public.customer_notes   enable row level security;
+alter table public.expenses         enable row level security;
 
 -- ============================================================
 -- Policies: profiles
@@ -499,6 +520,13 @@ create policy payment_customer_read on public.payment_history
 -- ============================================================
 drop policy if exists customer_notes_owner_all on public.customer_notes;
 create policy customer_notes_owner_all on public.customer_notes
+  for all using (public.is_owner()) with check (public.is_owner());
+
+-- ============================================================
+-- Policies: expenses (owner only)
+-- ============================================================
+drop policy if exists expenses_owner_all on public.expenses;
+create policy expenses_owner_all on public.expenses
   for all using (public.is_owner()) with check (public.is_owner());
 
 -- ============================================================

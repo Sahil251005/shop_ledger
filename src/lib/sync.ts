@@ -288,11 +288,12 @@ class SyncManager {
 }
 
 const NUMERIC_FIELDS: Partial<Record<SyncTable, string[]>> = {
-  product_variants: ["price", "stock_qty"],
+  product_variants: ["price", "buying_price", "stock_qty"],
   purchase_history: ["qty_added", "unit_cost"],
   bills: ["subtotal", "discount_amount", "total_amount", "paid_amount"],
   bill_items: ["qty", "unit_price", "line_total"],
   payment_history: ["amount"],
+  expenses: ["amount"],
 };
 
 function normalizePulledRow(

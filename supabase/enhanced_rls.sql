@@ -38,6 +38,7 @@ alter table public.bills            enable row level security;
 alter table public.bill_items       enable row level security;
 alter table public.payment_history  enable row level security;
 alter table public.customer_notes   enable row level security;
+alter table public.expenses         enable row level security;
 
 -- ============================================================
 -- 1. Profiles: users read/update own, owners read all
@@ -159,4 +160,11 @@ create policy payment_customer_read on public.payment_history
 -- ============================================================
 drop policy if exists customer_notes_owner_all on public.customer_notes;
 create policy customer_notes_owner_all on public.customer_notes
+  for all using (public.is_owner()) with check (public.is_owner());
+
+-- ============================================================
+-- 10. Expenses: Owner only
+-- ============================================================
+drop policy if exists expenses_owner_all on public.expenses;
+create policy expenses_owner_all on public.expenses
   for all using (public.is_owner()) with check (public.is_owner());

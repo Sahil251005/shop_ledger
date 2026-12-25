@@ -13,6 +13,7 @@ import {
   Hash,
   Phone,
   Check,
+  TrendingUp,
 } from "lucide-react";
 import { Avatar } from "../components/ui";
 import { useApp } from "../context/AppContext";
@@ -34,14 +35,16 @@ import {
 import { deleteBill, recordPayment } from "../lib/actions";
 import { UpiQrModal } from "../components/UpiQrModal";
 import { buildWhatsAppReceipt, hasUpiId, isValidUpiId, whatsappUrl } from "../lib/receipt";
+import ProfitScreen from "./ProfitScreen";
 
 type Filter = "all" | "today" | "month" | "unpaid";
+type SalesTab = "history" | "profit" | "settings";
 
 export default function SalesScreen() {
   const { t, settings, saveSettings, lang, setLang } = useApp();
   const { push } = useToast();
   const bills = useBills();
-  const [tab, setTab] = useState<"history" | "settings">("history");
+  const [tab, setTab] = useState<SalesTab>("history");
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
   const [detail, setDetail] = useState<BillWithItems | null>(null);
@@ -83,6 +86,15 @@ export default function SalesScreen() {
     );
   }
 
+  if (tab === "profit") {
+    return (
+      <div className="pb-4">
+        <SalesTabs tab={tab} onChange={setTab} />
+        <ProfitScreen />
+      </div>
+    );
+  }
+
   return (
     <div className="pb-4">
       <div className="px-4 pt-3">
@@ -93,18 +105,13 @@ export default function SalesScreen() {
               {money(totals.sales)}
             </p>
           </div>
-          <button
-            onClick={() => setTab("settings")}
-            className="flex items-center gap-1.5 rounded-full bg-band px-3 py-2 text-[12px] font-semibold text-ink active:bg-hair"
-          >
-            <Settings className="h-3.5 w-3.5" /> {t("shopSettings")}
-          </button>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2">
           <Stat label={t("billsCount")} value={String(totals.count)} />
           <Stat label={t("collected")} value={money(totals.collected)} tone="green" />
           <Stat label={t("pending")} value={money(totals.pending)} tone="red" />
         </div>
+        <SalesTabs tab={tab} onChange={setTab} />
       </div>
 
       <div className="px-4 pt-3">
@@ -234,6 +241,32 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "gr
       >
         {value}
       </p>
+    </div>
+  );
+}
+
+function SalesTabs({ tab, onChange }: { tab: SalesTab; onChange: (tab: SalesTab) => void }) {
+  const { t } = useApp();
+  const items: Array<{ key: SalesTab; label: string; icon: React.ReactNode }> = [
+    { key: "history", label: t("historyTab"), icon: <ReceiptText className="h-3.5 w-3.5" /> },
+    { key: "profit", label: t("profitTab"), icon: <TrendingUp className="h-3.5 w-3.5" /> },
+    { key: "settings", label: t("settingsTab"), icon: <Settings className="h-3.5 w-3.5" /> },
+  ];
+  return (
+    <div className="mx-4 mt-3 flex rounded-full bg-band p-0.5">
+      {items.map((item) => (
+        <button
+          key={item.key}
+          onClick={() => onChange(item.key)}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold",
+            tab === item.key ? "bg-white text-ink shadow-sm" : "text-muted",
+          )}
+        >
+          {item.icon}
+          {item.label}
+        </button>
+      ))}
     </div>
   );
 }

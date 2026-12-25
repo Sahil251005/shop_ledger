@@ -192,6 +192,7 @@ export async function seedDemoData(): Promise<void> {
         product_id: productId,
         label,
         price,
+        buying_price: Math.round(price * 0.82),
         stock_qty: stock,
         client_sync_id: uid(),
         updated_at: now,

@@ -130,7 +130,8 @@ export type SyncTable =
   | "bills"
   | "bill_items"
   | "payment_history"
-  | "customer_notes";
+  | "customer_notes"
+  | "expenses";
 
 export interface SyncQueueItem {
   id?: number;
