@@ -40,7 +40,7 @@ export default function AuthScreen() {
   }
 
   return (
-    <div className="relative flex min-h-dvh flex-col bg-white">
+    <div className="relative flex min-h-dvh flex-col bg-surface">
       <div className="absolute right-4 top-4 z-10">
         <LangToggle />
       </div>
@@ -135,7 +135,7 @@ export default function AuthScreen() {
           )}
 
           {err && (
-            <p className="rounded-xl bg-[#fef2f2] px-3 py-2 text-[12.5px] font-medium text-danger">
+            <p className="rounded-xl bg-danger-soft px-3 py-2 text-[12.5px] font-medium text-danger">
               {err}
             </p>
           )}
@@ -191,7 +191,7 @@ function RolePill({
         "flex items-center justify-center gap-2 rounded-xl border py-2.5 text-[13px] font-semibold transition",
         active
           ? "border-brand bg-mint text-brand-dark"
-          : "border-hair bg-white text-muted",
+          : "border-hair bg-surface text-muted",
       )}
     >
       {icon}
@@ -210,7 +210,7 @@ function LangToggle() {
           onClick={() => setLang(l)}
           className={cn(
             "rounded-full px-2.5 py-1 transition",
-            lang === l ? "bg-white text-ink shadow-sm" : "text-muted",
+            lang === l ? "bg-surface text-ink shadow-sm" : "text-muted",
           )}
         >
           {l.toUpperCase()}

@@ -14,7 +14,7 @@ const tabs: Array<{ key: Tab; icon: typeof ReceiptText; label: "navBill" | "navS
 export function BottomNav({ active, onChange }: { active: Tab; onChange: (t: Tab) => void }) {
   const { t } = useApp();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] border-t border-hair bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] border-t border-hair bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-4">
         {tabs.map(({ key, icon: Icon, label }) => {
           const isActive = active === key;
@@ -61,7 +61,7 @@ export function CustomerTabs({
     { key: "account" as const, icon: UserRound, label: t("myAccount") },
   ];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] border-t border-hair bg-white pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-[430px] border-t border-hair bg-surface pb-[env(safe-area-inset-bottom)]">
       <div className="grid grid-cols-2">
         {items.map(({ key, icon: Icon, label }) => {
           const isActive = active === key;

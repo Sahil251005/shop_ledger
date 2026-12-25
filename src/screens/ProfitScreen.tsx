@@ -130,7 +130,7 @@ export default function ProfitScreen() {
             onClick={() => setRange(key)}
             className={cn(
               "shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold",
-              range === key ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+              range === key ? "bg-brand text-white" : "bg-surface text-muted border border-hair",
             )}
           >
             {label}
@@ -151,7 +151,7 @@ export default function ProfitScreen() {
 
       {loading ? (
         <div className="mt-3 px-5">
-          <div className="h-32 animate-pulse rounded-2xl bg-white" />
+          <div className="h-32 animate-pulse rounded-2xl bg-surface" />
         </div>
       ) : (
         <>
@@ -170,7 +170,7 @@ export default function ProfitScreen() {
             />
           </div>
 
-          <div className="mt-2 mx-5 rounded-xl border border-hair bg-white px-4 py-3.5">
+          <div className="mt-2 mx-5 rounded-xl border border-hair bg-surface px-4 py-3.5">
             <div className="flex items-center justify-between text-[12px]">
               <span className="text-muted">{t("revenue")}</span>
               <span className="font-semibold text-ink tnum">{money(metrics.revenue)}</span>
@@ -209,7 +209,7 @@ export default function ProfitScreen() {
             {range === "all" ? (
               <button
                 onClick={() => setView("all")}
-                className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-4 py-4 text-left active:bg-band"
+                className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-hair bg-surface px-4 py-4 text-left active:bg-band"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mint-soft text-brand">
                   <Wallet className="h-5 w-5" />
@@ -282,7 +282,7 @@ function ExpenseForm({
   }
 
   return (
-    <div className="mt-2 space-y-2.5 rounded-2xl border border-hair bg-white p-3">
+    <div className="mt-2 space-y-2.5 rounded-2xl border border-hair bg-surface p-3">
       <div className="grid grid-cols-2 gap-2.5">
         <Field label={t("expenseAmount")}>
           <Input
@@ -354,7 +354,7 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
 
   return (
     <>
-      <div className="mt-3 overflow-hidden rounded-2xl border border-hair bg-white">
+      <div className="mt-3 overflow-hidden rounded-2xl border border-hair bg-surface">
         {sorted.length === 0 ? (
           <EmptyState icon={<Wallet className="h-7 w-7" />} title={t("noExpenses")} />
         ) : (
@@ -363,7 +363,7 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
               key={e.id}
               className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-hair")}
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-danger-soft text-danger">
                 <Wallet className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
@@ -382,7 +382,7 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
               <p className="shrink-0 text-[12.5px] font-bold text-danger tnum">{money(e.amount)}</p>
               <button
                 onClick={() => setDeleteTarget(e)}
-                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger"
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-danger-soft text-danger"
                 aria-label={t("deleteExpense")}
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -429,7 +429,7 @@ function AddExpensePage({
       <div className="flex items-center gap-3 px-5 pt-4">
         <button
           onClick={onBack}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-surface"
           aria-label={t("back")}
         >
           <ChevronLeft className="h-4 w-4" />
@@ -466,7 +466,7 @@ function AllExpensesPage({
       <div className="flex items-center gap-3 px-5 pt-4">
         <button
           onClick={onBack}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-surface"
           aria-label={t("back")}
         >
           <ChevronLeft className="h-4 w-4" />
@@ -498,7 +498,7 @@ function MetricCard({
   tone: "green" | "red";
 }) {
   return (
-    <div className="rounded-xl border border-hair bg-white px-4 py-3">
+    <div className="rounded-xl border border-hair bg-surface px-4 py-3">
       <div
         className={cn(
           "flex items-center gap-1.5 text-[10.5px] font-semibold",

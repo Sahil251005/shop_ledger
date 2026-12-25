@@ -10,6 +10,14 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="apple-mobile-web-app-title" content="Shop Ledger" />
     <meta name="description" content="Offline-first retail billing, stock and customer credit for your shop." />
+    <script>
+      try {
+        const stored = localStorage.getItem("theme");
+        const dark = stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        if (dark) document.documentElement.classList.add("dark");
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#0b111b");
+      } catch (e) {}
+    </script>
     <title>Shop Ledger</title>
   </head>
   <body>

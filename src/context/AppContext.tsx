@@ -11,13 +11,15 @@ import { supabase } from "../lib/supabase";
 import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID } from "../lib/db";
 import { syncManager, type SyncState } from "../lib/sync";
 import { mergeDuplicateCustomers } from "../lib/dedupe";
-import type { Lang, LocalSession, Profile, Role, ShopSettings } from "../lib/types";
+import type { Lang, LocalSession, Profile, Role, ShopSettings, Theme } from "../lib/types";
 import { translate, type Dict } from "../lib/i18n";
 import { withTimeout } from "../lib/utils";
 
 interface AppContextValue {
   lang: Lang;
   setLang: (l: Lang) => void;
+  theme: Theme;
+  toggleTheme: () => void;
   t: (key: keyof Dict) => string;
   settings: ShopSettings;
   saveSettings: (patch: Partial<ShopSettings>) => Promise<void>;
@@ -55,6 +57,18 @@ const DEFAULT_SETTINGS: ShopSettings = {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>("en");
+  const [theme, setThemeState] = useState<Theme>(() => {
+    try {
+      const stored = localStorage.getItem("theme");
+      if (stored === "light" || stored === "dark") return stored;
+    } catch {
+      /* ignore */
+    }
+    return typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-color-scheme: dark)").matches
+      ? "dark"
+      : "light";
+  });
   const [settings, setSettings] = useState<ShopSettings>(DEFAULT_SETTINGS);
   const [session, setSession] = useState<LocalSession | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -62,6 +76,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [sync, setSync] = useState<SyncState>(syncManager.state);
 
   const t = useCallback((key: keyof Dict) => translate(lang, key), [lang]);
+
+  const toggleTheme = useCallback(() => {
+    setThemeState((v) => (v === "dark" ? "light" : "dark"));
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("dark", theme === "dark");
+    root.style.colorScheme = theme;
+    try {
+      localStorage.setItem("theme", theme);
+    } catch {
+      /* ignore */
+    }
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", theme === "dark" ? "#0b111b" : "#16A34A");
+  }, [theme]);
 
   const setLang = useCallback((l: Lang) => {
     setLangState(l);
@@ -517,6 +549,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     () => ({
       lang,
       setLang,
+      theme,
+      toggleTheme,
       t,
       settings,
       saveSettings,
@@ -535,6 +569,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
      [
        lang,
        setLang,
+       theme,
+       toggleTheme,
        t,
        settings,
        saveSettings,

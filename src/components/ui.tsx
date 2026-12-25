@@ -32,11 +32,11 @@ export function Button({
 } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
   const variants: Record<BtnVariant, string> = {
     primary: "bg-brand text-white active:bg-brand-dark",
-    soft: "bg-mint text-brand-dark active:bg-[#c9f5d8]",
+    soft: "bg-mint text-brand-dark active:bg-mint-active",
     ghost: "bg-transparent text-ink active:bg-band",
-    outline: "bg-white text-ink border border-hair active:bg-band",
-    danger: "bg-[#fef2f2] text-danger active:bg-[#fee2e2]",
-    amber: "bg-[#fffbeb] text-amber active:bg-[#fef3c7]",
+    outline: "bg-surface text-ink border border-hair active:bg-band",
+    danger: "bg-danger-soft text-danger active:bg-danger-soft-strong",
+    amber: "bg-amber-soft text-amber active:bg-amber-soft-strong",
   };
   const sizes: Record<BtnSize, string> = {
     sm: "h-10 px-4 text-[13px]",
@@ -86,7 +86,7 @@ export function Field({
 }
 
 const inputBase =
-  "w-full rounded-xl border border-hair bg-white px-4 text-[15px] text-ink placeholder:text-muted/60 focus:border-brand/50 focus:ring-2 focus:ring-brand/15 transition";
+  "w-full rounded-xl border border-hair bg-surface px-4 text-[15px] text-ink placeholder:text-muted/60 focus:border-brand/50 focus:ring-2 focus:ring-brand/15 transition";
 
 export function Input({
   className,
@@ -145,11 +145,11 @@ export function Sheet({
       <button
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-ink/30"
+        className="absolute inset-0 bg-scrim/30"
       />
       <div
         className={cn(
-          "animate-sheet relative w-full max-w-[430px] max-h-[92dvh] rounded-t-3xl bg-white flex flex-col",
+          "animate-sheet relative w-full max-w-[430px] max-h-[92dvh] rounded-t-3xl bg-surface flex flex-col",
           wide && "max-w-[480px]",
         )}
       >
@@ -165,7 +165,7 @@ export function Sheet({
         </div>
         <div className="flex-1 overflow-y-auto px-6 pb-6 no-scrollbar">{children}</div>
         {footer && (
-          <div className="shrink-0 border-t border-hair px-6 py-4 pb-[max(16px,env(safe-area-inset-bottom))] bg-white rounded-b-3xl">
+          <div className="shrink-0 border-t border-hair px-6 py-4 pb-[max(16px,env(safe-area-inset-bottom))] bg-surface rounded-b-3xl">
             {footer}
           </div>
         )}
@@ -203,8 +203,8 @@ export function EmptyState({
 type Tone = "green" | "amber" | "red" | "slate" | "brand";
 const toneMap: Record<Tone, string> = {
   green: "bg-mint text-brand-dark",
-  amber: "bg-[#fffbeb] text-amber",
-  red: "bg-[#fef2f2] text-danger",
+  amber: "bg-amber-soft text-amber",
+  red: "bg-danger-soft text-danger",
   slate: "bg-band text-muted",
   brand: "bg-brand text-white",
 };
@@ -244,7 +244,7 @@ export function Avatar({
   tone?: "green" | "amber" | "slate";
 }) {
   const bg =
-    tone === "amber" ? "bg-[#fef3c7] text-amber" : tone === "slate" ? "bg-band text-muted" : "bg-mint text-brand-dark";
+    tone === "amber" ? "bg-amber-soft-strong text-amber" : tone === "slate" ? "bg-band text-muted" : "bg-mint text-brand-dark";
   if (src) {
     return (
       <img
@@ -299,7 +299,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               "animate-fade-up pointer-events-auto flex items-center gap-2 rounded-full px-4 py-2.5 text-[13px] font-semibold text-white",
               it.tone === "success" && "bg-brand",
               it.tone === "error" && "bg-danger",
-              it.tone === "info" && "bg-ink",
+              it.tone === "info" && "bg-scrim",
             )}
           >
             {it.tone === "success" ? (
@@ -340,8 +340,8 @@ export function ConfirmDialog({
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-[110] flex items-center justify-center px-7">
-      <button className="absolute inset-0 bg-ink/35" onClick={onCancel} aria-label="Close" />
-      <div className="animate-fade-up relative w-full max-w-[340px] rounded-2xl bg-white p-6">
+      <button className="absolute inset-0 bg-scrim/35" onClick={onCancel} aria-label="Close" />
+      <div className="animate-fade-up relative w-full max-w-[340px] rounded-2xl bg-surface p-6">
         <p className="text-[16px] font-bold text-ink">{title}</p>
         {desc && <p className="mt-2 text-[13px] leading-relaxed text-muted">{desc}</p>}
         <div className="mt-6 flex gap-2.5">

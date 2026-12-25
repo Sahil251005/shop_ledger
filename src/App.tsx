@@ -27,7 +27,7 @@ function Shell() {
 
   if (loading) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-white">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-surface">
         <div className="grid h-14 w-14 place-items-center rounded-2xl bg-brand text-white animate-pulse-soft">
           <Store className="h-7 w-7" />
         </div>
@@ -38,7 +38,7 @@ function Shell() {
 
   if (!session) {
     return (
-      <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-white">
+      <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-surface">
         <AuthScreen />
       </div>
     );

@@ -126,7 +126,7 @@ export default function StockScreen() {
           onClick={() => setTab("stock")}
           className={cn(
             "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold",
-            tab === "stock" ? "bg-white text-ink shadow-sm" : "text-muted",
+            tab === "stock" ? "bg-surface text-ink shadow-sm" : "text-muted",
           )}
         >
           <Package className="h-3.5 w-3.5" /> {t("navStock")}
@@ -135,7 +135,7 @@ export default function StockScreen() {
           onClick={() => setTab("history")}
           className={cn(
             "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold",
-            tab === "history" ? "bg-white text-ink shadow-sm" : "text-muted",
+            tab === "history" ? "bg-surface text-ink shadow-sm" : "text-muted",
           )}
         >
           <History className="h-3.5 w-3.5" /> {t("purchaseHistory")}
@@ -151,7 +151,7 @@ export default function StockScreen() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t("searchStock")}
-                className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+                className="h-10 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[13.5px] outline-none"
               />
             </div>
           </div>
@@ -165,7 +165,7 @@ export default function StockScreen() {
                 onClick={() => setView("grid")}
                 className={cn(
                   "grid h-7 w-8 place-items-center rounded-full transition",
-                  view === "grid" ? "bg-white text-ink shadow-sm" : "text-muted",
+                  view === "grid" ? "bg-surface text-ink shadow-sm" : "text-muted",
                 )}
                 aria-label={t("allProducts")}
               >
@@ -175,7 +175,7 @@ export default function StockScreen() {
                 onClick={() => setView("list")}
                 className={cn(
                   "grid h-7 w-8 place-items-center rounded-full transition",
-                  view === "list" ? "bg-white text-ink shadow-sm" : "text-muted",
+                  view === "list" ? "bg-surface text-ink shadow-sm" : "text-muted",
                 )}
                 aria-label={t("allProducts")}
               >
@@ -188,7 +188,7 @@ export default function StockScreen() {
             {products === undefined ? (
               <SkeletonList />
             ) : filtered.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-hair bg-white">
+              <div className="rounded-2xl border border-dashed border-hair bg-surface">
                 <EmptyState
                   icon={<Package className="h-7 w-7" />}
                   title={t("noProductsTitle")}
@@ -215,7 +215,7 @@ export default function StockScreen() {
                 ))}
               </div>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+              <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
                 {filtered.map((p, i) => (
                   <ProductRow
                     key={p.id}
@@ -242,7 +242,7 @@ export default function StockScreen() {
               }}
               className={cn(
                 "rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition",
-                historyFilter === "all" ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+                historyFilter === "all" ? "bg-brand text-white" : "bg-surface text-muted border border-hair",
               )}
             >
               {t("allTime")}
@@ -254,12 +254,12 @@ export default function StockScreen() {
               }}
               className={cn(
                 "rounded-full px-3 py-1.5 text-[11.5px] font-semibold transition",
-                historyFilter === "month" ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+                historyFilter === "month" ? "bg-brand text-white" : "bg-surface text-muted border border-hair",
               )}
             >
               {t("thisMonth")}
             </button>
-            <div className="flex items-center gap-1 rounded-full border border-hair bg-white px-3 py-1">
+            <div className="flex items-center gap-1 rounded-full border border-hair bg-surface px-3 py-1">
               <input
                 type="date"
                 value={selectedDate}
@@ -286,7 +286,7 @@ export default function StockScreen() {
           {purchases === undefined ? (
             <SkeletonList />
           ) : filteredPurchases.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-hair bg-white">
+            <div className="rounded-2xl border border-dashed border-hair bg-surface">
               <EmptyState
                 icon={<History className="h-7 w-7" />}
                 title={t("noPurchases")}
@@ -294,7 +294,7 @@ export default function StockScreen() {
               />
             </div>
           ) : (
-            <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+            <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
               {filteredPurchases.map((p, i) => (
                 <div
                   key={p.id}
@@ -400,10 +400,10 @@ function VariantRows({ product }: { product: ProductWithVariants }) {
             className={cn(
               "flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-1.5",
               zero
-                ? "border-[#fecaca] bg-[#fef2f2]"
+                ? "border-danger-line bg-danger-soft"
                 : low
-                  ? "border-[#fde68a] bg-[#fffbeb]"
-                  : "border-hair bg-[#F8FAFC]",
+                  ? "border-warn-line bg-amber-soft"
+                  : "border-hair bg-swatch-soft",
             )}
           >
             <div className="flex min-w-0 items-center gap-1.5">
@@ -446,8 +446,8 @@ function ProductCard({
     : 0;
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-white">
-      <div className="relative aspect-square w-full bg-[#F4F6F5]">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-surface">
+      <div className="relative aspect-square w-full bg-swatch">
         {product.image_url ? (
           <img
             src={product.image_url}
@@ -461,25 +461,25 @@ function ProductCard({
           </div>
         )}
         {anyZero ? (
-          <span className="absolute left-2 top-2 rounded-full bg-[#fef2f2] px-2 py-0.5 text-[9.5px] font-bold text-danger">
+          <span className="absolute left-2 top-2 rounded-full bg-danger-soft px-2 py-0.5 text-[9.5px] font-bold text-danger">
             {t("outOfStock")}
           </span>
         ) : anyLow ? (
-          <span className="absolute left-2 top-2 rounded-full bg-[#fffbeb] px-2 py-0.5 text-[9.5px] font-bold text-amber">
+          <span className="absolute left-2 top-2 rounded-full bg-amber-soft px-2 py-0.5 text-[9.5px] font-bold text-amber">
             {t("lowStock")}
           </span>
         ) : null}
         <div className="absolute right-1.5 top-1.5 flex flex-col gap-1">
           <button
             onClick={onStockEdit}
-            className="grid h-7 w-7 place-items-center rounded-full bg-white/95 text-muted shadow-sm active:bg-band"
+            className="grid h-7 w-7 place-items-center rounded-full bg-surface/95 text-muted shadow-sm active:bg-band"
             aria-label={t("restock")}
           >
             <PackagePlus className="h-3.5 w-3.5" />
           </button>
           <button
             onClick={onEdit}
-            className="grid h-7 w-7 place-items-center rounded-full bg-white/95 text-muted shadow-sm active:bg-band"
+            className="grid h-7 w-7 place-items-center rounded-full bg-surface/95 text-muted shadow-sm active:bg-band"
             aria-label={t("edit")}
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -558,7 +558,7 @@ function ProductRow({
 
 function SkeletonList() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+    <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
       {[0, 1, 2].map((i) => (
         <div key={i} className={cn("flex gap-3 p-3", i > 0 && "border-t border-hair")}>
           <div className="h-11 w-11 animate-pulse rounded-xl bg-band" />
@@ -706,7 +706,7 @@ function ProductSheet({
             {image && (
               <button
                 onClick={() => setImage(null)}
-                className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-danger shadow"
+                className="absolute -right-1.5 -top-1.5 grid h-6 w-6 place-items-center rounded-full bg-surface text-danger shadow"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -715,7 +715,7 @@ function ProductSheet({
           <div className="flex flex-1 flex-col gap-1.5">
             <button
               onClick={() => cameraRef.current?.click()}
-              className="flex items-center justify-center gap-1.5 rounded-full bg-mint px-3 py-2 text-[12px] font-semibold text-brand-dark active:bg-[#c9f5d8]"
+              className="flex items-center justify-center gap-1.5 rounded-full bg-mint px-3 py-2 text-[12px] font-semibold text-brand-dark active:bg-mint-active"
             >
               <Camera className="h-3.5 w-3.5" /> {t("capturePhoto")}
             </button>
@@ -776,7 +776,7 @@ function ProductSheet({
                   {variants.length > 1 && (
                     <button
                       onClick={() => setVariants((prev) => prev.filter((_, i) => i !== idx))}
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger"
+                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-danger-soft text-danger"
                     >
                       <Minus className="h-3.5 w-3.5" />
                     </button>
@@ -834,7 +834,7 @@ function ProductSheet({
           >
             <span
               className={cn(
-                "absolute top-0.5 h-5 w-5 rounded-full bg-white transition-transform",
+                "absolute top-0.5 h-5 w-5 rounded-full bg-surface transition-transform",
                 active ? "translate-x-[22px]" : "translate-x-0.5",
               )}
             />
@@ -1003,7 +1003,7 @@ function PurchaseSheet({
                   "rounded-full border px-3 py-1.5 text-[12px] font-semibold",
                   variantId === v.id
                     ? "border-brand bg-mint text-brand-dark"
-                    : "border-hair bg-white text-muted",
+                    : "border-hair bg-surface text-muted",
                 )}
               >
                 {v.label}

@@ -6,9 +6,11 @@ import {
   Download,
   HelpCircle,
   LogOut,
+  Moon,
   ReceiptText,
   RefreshCw,
   Settings,
+  Sun,
   Store,
   Trash2,
   TrendingUp,
@@ -45,7 +47,7 @@ export function SidePanel({
   role: "owner" | "customer";
   onNavigate: (dest: PanelDest) => void;
 }) {
-  const { t, settings, session, signOut, deleteAccount } = useApp();
+  const { t, settings, session, signOut, deleteAccount, theme, toggleTheme } = useApp();
   const { push } = useToast();
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -88,9 +90,9 @@ export function SidePanel({
       <button
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 bg-ink/30"
+        className="absolute inset-0 bg-scrim/30"
       />
-      <aside className="animate-slide-in-left absolute inset-y-0 left-0 flex w-[300px] max-w-[84%] flex-col rounded-r-3xl bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-xl">
+      <aside className="animate-slide-in-left absolute inset-y-0 left-0 flex w-[300px] max-w-[84%] flex-col rounded-r-3xl bg-surface pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-xl">
         <div className="px-4 pb-3 pt-4">
           <button
             onClick={() => setAccountOpen((v) => !v)}
@@ -124,7 +126,7 @@ export function SidePanel({
                   onClose();
                   void signOut();
                 }}
-                className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white px-3 py-2 text-[12px] font-semibold text-ink active:bg-hair"
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-surface px-3 py-2 text-[12px] font-semibold text-ink active:bg-hair"
               >
                 <RefreshCw className="h-3.5 w-3.5" /> {t("switchAccount")}
               </button>
@@ -155,6 +157,31 @@ export function SidePanel({
             </button>
           ))}
 
+          <button
+            onClick={toggleTheme}
+            role="switch"
+            aria-checked={theme === "dark"}
+            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-band"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-band text-muted">
+              {theme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </span>
+            <span className="flex-1 text-[12.5px] font-semibold text-ink">{t("darkMode")}</span>
+            <span
+              className={cn(
+                "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+                theme === "dark" ? "bg-brand" : "bg-hair",
+              )}
+            >
+              <span
+                className={cn(
+                  "absolute top-0.5 h-4 w-4 rounded-full bg-white shadow-sm transition-all",
+                  theme === "dark" ? "left-[18px]" : "left-0.5",
+                )}
+              />
+            </span>
+          </button>
+
           <div className="my-2 h-px bg-hair" />
 
           <button
@@ -171,9 +198,9 @@ export function SidePanel({
           </button>
           <button
             onClick={() => setDeleteConfirmOpen(true)}
-            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-[#fef2f2]"
+            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-danger-soft"
           >
-            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#fef2f2] text-danger">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-danger-soft text-danger">
               <Trash2 className="h-4 w-4" />
             </span>
             <span className="flex-1 text-[12.5px] font-semibold text-danger">{t("deleteAccount")}</span>

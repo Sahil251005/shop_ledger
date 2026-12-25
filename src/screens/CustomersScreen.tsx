@@ -99,16 +99,16 @@ export default function CustomersScreen() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("search")}
-            className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+            className="h-10 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[13.5px] outline-none"
           />
         </div>
       </div>
 
       <div className="mt-3 px-5">
         {balances === undefined ? (
-          <div className="h-40 animate-pulse rounded-2xl bg-white" />
+          <div className="h-40 animate-pulse rounded-2xl bg-surface" />
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-hair bg-white">
+          <div className="rounded-2xl border border-dashed border-hair bg-surface">
             <EmptyState
               icon={<Users className="h-7 w-7" />}
               title={t("noCustomersTitle")}
@@ -121,7 +121,7 @@ export default function CustomersScreen() {
             />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {filtered.map((b, i) => (
               <button
                 key={b.customer.id}
@@ -219,7 +219,7 @@ function CustomerProfile({
           <ArrowLeft className="h-4 w-4" /> {t("titleCustomers")}
         </button>
         <div className="flex items-center gap-3">
-          <div className="grid h-12 w-12 place-items-center rounded-full bg-white/20 text-[16px] font-bold">
+          <div className="grid h-12 w-12 place-items-center rounded-full bg-surface/20 text-[16px] font-bold">
             {customer.name.slice(0, 2).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">
@@ -233,11 +233,11 @@ function CustomerProfile({
         </div>
 
         <div className="mt-4 grid grid-cols-2 gap-2.5">
-          <div className="rounded-xl bg-white/10 px-3 py-2">
+          <div className="rounded-xl bg-surface/10 px-3 py-2">
             <p className="text-[10.5px] text-white/70">{t("lifetime")}</p>
             <p className="text-[15px] font-bold tnum">{money(lifetime)}</p>
           </div>
-          <div className="rounded-xl bg-white/10 px-3 py-2">
+          <div className="rounded-xl bg-surface/10 px-3 py-2">
             <p className="text-[10.5px] text-white/70">{t("monthly")}</p>
             <p className="text-[15px] font-bold tnum">{money(monthly)}</p>
           </div>
@@ -300,7 +300,7 @@ function CustomerProfile({
             onClick={() => setTab(key)}
             className={cn(
               "flex flex-1 items-center justify-center gap-1 rounded-full py-1.5 text-[11px] font-semibold",
-              tab === key ? "bg-white text-ink shadow-sm" : "text-muted",
+              tab === key ? "bg-surface text-ink shadow-sm" : "text-muted",
             )}
           >
             <Icon className="h-3 w-3" /> {label}
@@ -310,7 +310,7 @@ function CustomerProfile({
 
       <div className="mt-3 px-5">
         {tab === "overview" && (
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {bills.length === 0 ? (
               <EmptyState icon={<ReceiptText className="h-6 w-6" />} title={t("noBills")} />
             ) : (
@@ -352,7 +352,7 @@ function CustomerProfile({
         )}
 
         {tab === "payments" && (
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {payments.length === 0 ? (
               <EmptyState icon={<Wallet className="h-6 w-6" />} title={t("noData")} />
             ) : (
@@ -384,14 +384,14 @@ function CustomerProfile({
             </Button>
             <div className="space-y-2.5">
               {notes.length === 0 ? (
-                <div className="rounded-2xl border border-dashed border-hair bg-white">
+                <div className="rounded-2xl border border-dashed border-hair bg-surface">
                   <EmptyState icon={<StickyNote className="h-6 w-6" />} title={t("noNotes")} />
                 </div>
               ) : (
                 notes.map((n) => (
                   <div
                     key={n.id}
-                    className="flex items-stretch gap-2.5 rounded-xl border border-hair bg-white"
+                    className="flex items-stretch gap-2.5 rounded-xl border border-hair bg-surface"
                   >
                     <button
                       onClick={() => setSelectedNote(n)}
@@ -520,7 +520,7 @@ function PaySheet({
       }
     >
       <div className="space-y-3">
-        <div className="rounded-xl bg-[#fef2f2] px-3 py-2 text-[12px] font-semibold text-danger">
+        <div className="rounded-xl bg-danger-soft px-3 py-2 text-[12px] font-semibold text-danger">
           {t("outstanding")}: {money(due)}
         </div>
         <Field label={t("amount")}>
@@ -547,7 +547,7 @@ function PaySheet({
                 onClick={() => setMode(m)}
                 className={cn(
                   "rounded-full border px-3 py-1.5 text-[12px] font-semibold capitalize",
-                  mode === m ? "border-brand bg-mint text-brand-dark" : "border-hair bg-white text-muted",
+                  mode === m ? "border-brand bg-mint text-brand-dark" : "border-hair bg-surface text-muted",
                 )}
               >
                 {t(m)}
@@ -655,7 +655,7 @@ function NoteDetailSheet({
     <Sheet open={note != null} onClose={onClose} title={t("followUpNotes")}>
       {note && (
         <div>
-          <div className="rounded-2xl border border-hair bg-white px-3.5 py-3">
+          <div className="rounded-2xl border border-hair bg-surface px-3.5 py-3">
             <p className="text-[13px] leading-relaxed text-ink">{note.note}</p>
             <div className="mt-2 flex items-center gap-2.5 text-[10.5px] text-muted">
               <span>{formatDate(note.created_at)}</span>

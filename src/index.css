@@ -6,6 +6,7 @@
   --color-mint: #dcfce7;
   --color-mint-soft: #f0fdf4;
   --color-canvas: #ffffff;
+  --color-surface: #ffffff;
   --color-band: #f8fafc;
   --color-band-alt: #f4f6f5;
   --color-ink: #0f172a;
@@ -13,12 +14,48 @@
   --color-hair: #ecefee;
   --color-amber: #d97706;
   --color-danger: #dc2626;
+  --color-danger-soft: #fef2f2;
+  --color-danger-soft-strong: #fee2e2;
+  --color-danger-line: #fecaca;
+  --color-amber-soft: #fffbeb;
+  --color-amber-soft-strong: #fef3c7;
+  --color-warn-line: #fde68a;
+  --color-mint-active: #c9f5d8;
+  --color-swatch: #f4f6f5;
+  --color-swatch-soft: #f8fafc;
+  --color-scrim: #0f172a;
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
     "Helvetica Neue", Arial, sans-serif;
 }
 
 :root {
   color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-brand-dark: #86efac;
+  --color-mint: #14361f;
+  --color-mint-soft: #10281a;
+  --color-mint-active: #1b4a2b;
+  --color-canvas: #151d2a;
+  --color-surface: #151d2a;
+  --color-band: #0b111b;
+  --color-band-alt: #0f1724;
+  --color-ink: #e6edf6;
+  --color-muted: #95a3b8;
+  --color-hair: #243040;
+  --color-amber: #fbbf24;
+  --color-amber-soft: #2a2010;
+  --color-amber-soft-strong: #3a2c14;
+  --color-warn-line: #4a3a16;
+  --color-danger: #f87171;
+  --color-danger-soft: #2b1315;
+  --color-danger-soft-strong: #3a181b;
+  --color-danger-line: #4a2226;
+  --color-swatch: #1a2331;
+  --color-swatch-soft: #172030;
+  --color-scrim: #000000;
 }
 
 * {

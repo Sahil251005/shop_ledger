@@ -57,7 +57,7 @@ export default function CustomerView({
   if (!myCustomer) {
     return (
       <div className="px-5 pt-4">
-        <div className="rounded-2xl border border-hair bg-white">
+        <div className="rounded-2xl border border-hair bg-surface">
           <EmptyState
             icon={<ShoppingBag className="h-7 w-7" />}
             title={t("noBillsTitle")}
@@ -91,7 +91,7 @@ export default function CustomerView({
                     setQrAmount(totals.due);
                     setQrOpen(true);
                   }}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-3 text-[13px] font-bold text-brand-dark active:bg-mint"
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-surface py-3 text-[13px] font-bold text-brand-dark active:bg-mint"
                 >
                   <QrCode className="h-4 w-4" /> {t("payNow")} · {money(totals.due)}
                 </button>
@@ -100,7 +100,7 @@ export default function CustomerView({
           </div>
 
           {totals.due > 0 && (
-            <div className="mx-4 mt-2 rounded-xl bg-[#fffbeb] px-3 py-2 text-[11.5px] font-medium text-amber">
+            <div className="mx-4 mt-2 rounded-xl bg-amber-soft px-3 py-2 text-[11.5px] font-medium text-amber">
               {t("outstandingBalance")} · {settings.shop_name}
             </div>
           )}
@@ -112,7 +112,7 @@ export default function CustomerView({
 
           <div className="mt-2 px-5">
             {myBills.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-hair bg-white">
+              <div className="rounded-2xl border border-dashed border-hair bg-surface">
                 <EmptyState
                   icon={<ReceiptText className="h-7 w-7" />}
                   title={t("noBillsTitle")}
@@ -120,7 +120,7 @@ export default function CustomerView({
                 />
               </div>
             ) : (
-              <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+              <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
                 {myBills.map((b, i) => (
                   <button
                     key={b.id}
@@ -133,7 +133,7 @@ export default function CustomerView({
                     <span
                       className={cn(
                         "grid h-9 w-9 shrink-0 place-items-center rounded-full",
-                        b.due > 0 ? "bg-[#fef2f2] text-danger" : "bg-mint-soft text-brand",
+                        b.due > 0 ? "bg-danger-soft text-danger" : "bg-mint-soft text-brand",
                       )}
                     >
                       {b.due > 0 ? <Wallet className="h-4 w-4" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -195,7 +195,7 @@ function AccountTab({
   const shopUpiReady = settings.upi_id.trim().includes("@");
   return (
     <div className="space-y-3 px-5 pt-4">
-      <div className="rounded-2xl border border-hair bg-white p-4">
+      <div className="rounded-2xl border border-hair bg-surface p-4">
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 place-items-center rounded-full bg-mint text-[16px] font-bold text-brand-dark">
             {(session?.full_name ?? "C").slice(0, 2).toUpperCase()}
@@ -222,7 +222,7 @@ function AccountTab({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-hair bg-white p-4">
+      <div className="rounded-2xl border border-hair bg-surface p-4">
         <p className="mb-2 text-[13px] font-semibold text-ink">{t("shopContact")}</p>
         <p className="text-[13px] font-bold text-ink">{settings.shop_name}</p>
         {shopPhoneReady && (
@@ -260,7 +260,7 @@ function AccountTab({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-hair bg-white">
+      <div className="rounded-2xl border border-hair bg-surface">
         <p className="px-5 pt-4 text-[13px] font-semibold text-ink">{t("paymentHistory")}</p>
         {payments.length === 0 ? (
           <EmptyState icon={<Wallet className="h-6 w-6" />} title={t("noData")} />

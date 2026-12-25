@@ -1,5 +1,6 @@
 export type Role = "owner" | "customer";
 export type Lang = "en" | "mr";
+export type Theme = "light" | "dark";
 export type PaymentStatus = "paid" | "unpaid" | "partial";
 export type PaymentMode = "cash" | "upi" | "card" | "other";
 

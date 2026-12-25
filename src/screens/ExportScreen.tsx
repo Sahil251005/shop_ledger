@@ -12,7 +12,7 @@ export default function ExportScreen({ onBack }: { onBack: () => void }) {
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white text-ink active:bg-band"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-surface text-ink active:bg-band"
           aria-label={t("back")}
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
@@ -25,7 +25,7 @@ export default function ExportScreen({ onBack }: { onBack: () => void }) {
         </div>
       </div>
 
-      <div className="mt-4 rounded-2xl border border-hair bg-white p-4">
+      <div className="mt-4 rounded-2xl border border-hair bg-surface p-4">
         {bills === undefined ? (
           <div className="space-y-3">
             <div className="h-10 animate-pulse rounded-xl bg-band" />

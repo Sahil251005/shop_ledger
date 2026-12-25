@@ -14,14 +14,14 @@ export function Header({ onOpenPanel }: { onOpenPanel?: () => void }) {
         : t("syncSynced");
 
   return (
-    <header className="sticky top-0 z-30 bg-white/95 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-30 bg-surface/95 pt-[env(safe-area-inset-top)]">
       <div className="flex h-16 items-center justify-between gap-2 px-5">
         <div className="flex min-w-0 items-center gap-1">
           {onOpenPanel && (
             <button
               onClick={onOpenPanel}
               aria-label={t("menu")}
-              className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink active:bg-band"
+              className="-ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink active:bg-band"
             >
               <Menu className="h-[21px] w-[21px]" strokeWidth={2.2} />
             </button>
@@ -49,7 +49,7 @@ export function Header({ onOpenPanel }: { onOpenPanel?: () => void }) {
                 onClick={() => setLang(l)}
                 className={cn(
                   "rounded-full px-2 py-1 transition",
-                  lang === l ? "bg-white text-ink shadow-sm" : "text-muted",
+                  lang === l ? "bg-surface text-ink shadow-sm" : "text-muted",
                 )}
               >
                 {l.toUpperCase()}
@@ -62,7 +62,7 @@ export function Header({ onOpenPanel }: { onOpenPanel?: () => void }) {
             className={cn(
               "flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[10.5px] font-semibold",
               !sync.online
-                ? "bg-[#fffbeb] text-amber"
+                ? "bg-amber-soft text-amber"
                 : sync.syncing
                   ? "bg-mint text-brand-dark"
                   : "bg-mint-soft text-brand-dark",
@@ -91,7 +91,7 @@ export function OfflineBanner() {
   const { t, sync } = useApp();
   if (sync.online) return null;
   return (
-    <div className="flex items-center justify-center gap-1.5 bg-[#fffbeb] px-5 py-2 text-[11.5px] font-medium text-amber">
+    <div className="flex items-center justify-center gap-1.5 bg-amber-soft px-5 py-2 text-[11.5px] font-medium text-amber">
       <WifiIcon /> {t("offlineBanner")}
     </div>
   );

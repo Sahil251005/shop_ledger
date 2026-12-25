@@ -126,7 +126,7 @@ export function BillExportPanel({
                 "flex items-center justify-center gap-2 rounded-xl border py-3 text-[13px] font-semibold",
                 format === key
                   ? "border-brand bg-mint-soft text-brand-dark"
-                  : "border-hair bg-white text-muted",
+                  : "border-hair bg-surface text-muted",
               )}
             >
               <Icon className="h-4 w-4" /> {label}
@@ -153,7 +153,7 @@ export function BillExportPanel({
                 "shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold",
                 scope === key
                   ? "bg-brand text-white"
-                  : "border border-hair bg-white text-muted",
+                  : "border border-hair bg-surface text-muted",
               )}
             >
               {label}

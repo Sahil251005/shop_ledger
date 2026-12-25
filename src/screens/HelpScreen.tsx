@@ -38,7 +38,7 @@ export default function HelpScreen({ onBack }: { onBack: () => void }) {
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white text-ink active:bg-band"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-surface text-ink active:bg-band"
           aria-label={t("back")}
         >
           <ArrowLeft className="h-[18px] w-[18px]" />
@@ -57,7 +57,7 @@ export default function HelpScreen({ onBack }: { onBack: () => void }) {
         {sections.map(({ icon: Icon, title, steps }) => (
           <section
             key={title}
-            className="rounded-2xl border border-hair bg-white p-4"
+            className="rounded-2xl border border-hair bg-surface p-4"
           >
             <div className="flex items-center gap-2.5">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-mint-soft text-brand-dark">

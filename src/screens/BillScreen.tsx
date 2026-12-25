@@ -141,7 +141,7 @@ export default function BillScreen() {
 
       {query.trim() !== "" && (
         <div className="mt-2 px-5">
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {results.length === 0 ? (
               <p className="px-5 py-6 text-center text-[13px] text-muted">{t("noProducts")}</p>
             ) : (
@@ -164,7 +164,7 @@ export default function BillScreen() {
                         className={cn(
                           "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-semibold",
                           v.stock_qty <= 0
-                            ? "border-[#fde68a] bg-[#fffbeb] text-amber"
+                            ? "border-warn-line bg-amber-soft text-amber"
                             : "border-hair bg-band text-ink",
                         )}
                       >
@@ -184,7 +184,7 @@ export default function BillScreen() {
       <div className="mt-3 px-5">
         <button
           onClick={() => setCustomerSheet(true)}
-          className="flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-4 py-3 active:bg-band"
+          className="flex w-full items-center gap-3 rounded-2xl border border-hair bg-surface px-4 py-3 active:bg-band"
         >
           <span className="grid h-9 w-9 place-items-center rounded-full bg-mint text-brand-dark">
             <UserRound className="h-4 w-4" />
@@ -214,7 +214,7 @@ export default function BillScreen() {
         </div>
 
         {lines.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-hair bg-white">
+          <div className="rounded-2xl border border-dashed border-hair bg-surface">
             <EmptyState
               icon={<Search className="h-7 w-7" />}
               title={t("emptyCart")}
@@ -222,7 +222,7 @@ export default function BillScreen() {
             />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {lines.map((l, i) => (
               <div key={l.key}>
                 {i > 0 && <Divider />}
@@ -264,7 +264,7 @@ export default function BillScreen() {
 
       {lines.length > 0 && (
         <div className="mt-3 space-y-3 px-5">
-          <div className="rounded-2xl border border-hair bg-white px-3 py-1">
+          <div className="rounded-2xl border border-hair bg-surface px-3 py-1">
             <div className="flex items-center justify-between py-3">
               <span className="text-[12.5px] text-muted">{t("subtotal")}</span>
               <span className="text-[13.5px] font-semibold text-ink tnum">{money(subtotal)}</span>
@@ -294,7 +294,7 @@ export default function BillScreen() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-hair bg-white px-4 py-3">
+          <div className="rounded-2xl border border-hair bg-surface px-4 py-3">
             <div className="flex gap-1.5">
               {(["paid", "partial", "unpaid"] as PaymentStatus[]).map((s) => (
                 <button
@@ -313,8 +313,8 @@ export default function BillScreen() {
                       ? s === "paid"
                         ? "bg-brand text-white"
                         : s === "partial"
-                          ? "bg-[#fffbeb] text-amber"
-                          : "bg-[#fef2f2] text-danger"
+                          ? "bg-amber-soft text-amber"
+                          : "bg-danger-soft text-danger"
                       : "bg-band text-muted",
                   )}
                 >
@@ -361,7 +361,7 @@ export default function BillScreen() {
                       }}
                       className={cn(
                         "rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize",
-                        mode === m ? "bg-white text-ink shadow-sm" : "text-muted",
+                        mode === m ? "bg-surface text-ink shadow-sm" : "text-muted",
                       )}
                     >
                       {t(m)}
@@ -372,7 +372,7 @@ export default function BillScreen() {
             )}
 
             {due > 0 && status !== "unpaid" && (
-              <div className="mt-2 flex items-center justify-between rounded-xl bg-[#fef2f2] px-3 py-2">
+              <div className="mt-2 flex items-center justify-between rounded-xl bg-danger-soft px-3 py-2">
                 <span className="text-[11.5px] font-medium text-danger">{t("due")}</span>
                 <span className="text-[13px] font-bold text-danger tnum">{money(due)}</span>
               </div>
@@ -477,9 +477,9 @@ function SummaryStrip({
             <button
               key={item.variant.id}
               onClick={() => onAddFrequent(item.productId, item.variant.id)}
-              className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-white text-left active:bg-band"
+              className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-surface text-left active:bg-band"
             >
-              <div className="relative aspect-square w-full bg-[#F4F6F5]">
+              <div className="relative aspect-square w-full bg-swatch">
                 {src ? (
                   <img
                     src={src}
@@ -493,11 +493,11 @@ function SummaryStrip({
                   </div>
                 )}
                 {stock <= 0 ? (
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[#fef2f2] px-1.5 py-0.5 text-[9px] font-bold text-danger">
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-danger-soft px-1.5 py-0.5 text-[9px] font-bold text-danger">
                     {t("outOfStock")}
                   </span>
                 ) : stock < 10 ? (
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-[#fffbeb] px-1.5 py-0.5 text-[9px] font-bold text-amber">
+                  <span className="absolute left-1.5 top-1.5 rounded-full bg-amber-soft px-1.5 py-0.5 text-[9px] font-bold text-amber">
                     {t("lowStock")}
                   </span>
                 ) : null}
@@ -533,7 +533,7 @@ function SearchBar({ query, setQuery }: { query: string; setQuery: (v: string) =
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("searchProducts")}
-        className="h-11 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/70 focus:border-brand/40"
+        className="h-11 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/70 focus:border-brand/40"
       />
     </div>
   );
@@ -561,7 +561,7 @@ function QtyBtn({ children, onClick }: { children: React.ReactNode; onClick: () 
   return (
     <button
       onClick={onClick}
-      className="grid h-7 w-7 place-items-center rounded-full border border-hair bg-white text-ink active:bg-band"
+      className="grid h-7 w-7 place-items-center rounded-full border border-hair bg-surface text-ink active:bg-band"
     >
       {children}
     </button>
@@ -632,7 +632,7 @@ function CustomerSheet({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("search")}
-          className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+          className="h-10 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[13.5px] outline-none"
         />
       </div>
 
@@ -654,7 +654,7 @@ function CustomerSheet({
         </Button>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-hair bg-white">
+      <div className="overflow-hidden rounded-xl border border-hair bg-surface">
         {filtered.length === 0 ? (
           <p className="px-3 py-5 text-center text-[12.5px] text-muted">{t("noCustomersTitle")}</p>
         ) : (

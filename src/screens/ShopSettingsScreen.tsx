@@ -47,7 +47,7 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
         <button
           onClick={onBack}
           aria-label={t("back")}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white text-ink active:bg-band"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-surface text-ink active:bg-band"
         >
           <ChevronDown className="h-4 w-4 rotate-90" />
         </button>
@@ -60,7 +60,7 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
       </div>
 
       <div className="mt-4 space-y-3">
-        <div className="rounded-2xl border border-hair bg-white p-4">
+        <div className="rounded-2xl border border-hair bg-surface p-4">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-mint text-brand-dark">
               <Store className="h-4 w-4" />
@@ -107,7 +107,7 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-hair bg-white p-4">
+        <div className="rounded-2xl border border-hair bg-surface p-4">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-mint text-brand-dark">
               <Globe className="h-4 w-4" />

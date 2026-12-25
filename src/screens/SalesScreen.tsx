@@ -96,7 +96,7 @@ export default function SalesScreen({
           </div>
           <button
             onClick={() => setExportOpen(true)}
-            className="flex items-center gap-1.5 rounded-full border border-hair bg-white px-3.5 py-2 text-[12px] font-semibold text-ink active:bg-band"
+            className="flex items-center gap-1.5 rounded-full border border-hair bg-surface px-3.5 py-2 text-[12px] font-semibold text-ink active:bg-band"
           >
             <Download className="h-3.5 w-3.5" /> {t("export")}
           </button>
@@ -116,7 +116,7 @@ export default function SalesScreen({
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("searchBills")}
-            className="h-10 w-full rounded-full border border-hair bg-white pl-10 pr-4 text-[13.5px] outline-none"
+            className="h-10 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[13.5px] outline-none"
           />
         </div>
       </div>
@@ -133,7 +133,7 @@ export default function SalesScreen({
             onClick={() => setFilter(key)}
             className={cn(
               "shrink-0 rounded-full px-3 py-1.5 text-[11.5px] font-semibold",
-              filter === key ? "bg-brand text-white" : "bg-white text-muted border border-hair",
+              filter === key ? "bg-brand text-white" : "bg-surface text-muted border border-hair",
             )}
           >
             {label}
@@ -143,9 +143,9 @@ export default function SalesScreen({
 
       <div className="mt-2 px-5">
         {bills === undefined ? (
-          <div className="h-40 animate-pulse rounded-2xl bg-white" />
+          <div className="h-40 animate-pulse rounded-2xl bg-surface" />
         ) : filtered.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-hair bg-white">
+          <div className="rounded-2xl border border-dashed border-hair bg-surface">
             <EmptyState
               icon={<ReceiptText className="h-7 w-7" />}
               title={t("noSalesTitle")}
@@ -153,7 +153,7 @@ export default function SalesScreen({
             />
           </div>
         ) : (
-          <div className="overflow-hidden rounded-2xl border border-hair bg-white">
+          <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
             {filtered.map((b, i) => (
               <button
                 key={b.id}
@@ -232,7 +232,7 @@ export default function SalesScreen({
 
 function Stat({ label, value, tone }: { label: string; value: string; tone?: "green" | "red" }) {
   return (
-    <div className="rounded-xl bg-white border border-hair px-2.5 py-2">
+    <div className="rounded-xl bg-surface border border-hair px-2.5 py-2">
       <p className="text-[10.5px] text-muted">{label}</p>
       <p
         className={cn(
@@ -260,7 +260,7 @@ function SalesTabs({ tab, onChange }: { tab: SalesTab; onChange: (tab: SalesTab)
           onClick={() => onChange(item.key)}
           className={cn(
             "flex flex-1 items-center justify-center gap-1.5 rounded-full py-2 text-[12.5px] font-semibold",
-            tab === item.key ? "bg-white text-ink shadow-sm" : "text-muted",
+            tab === item.key ? "bg-surface text-ink shadow-sm" : "text-muted",
           )}
         >
           {item.icon}
