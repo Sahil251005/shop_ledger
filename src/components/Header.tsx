@@ -23,7 +23,7 @@ export function Header({ onOpenPanel }: { onOpenPanel?: () => void }) {
               aria-label={t("menu")}
               className="-ml-1.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl text-ink active:bg-band"
             >
-              <Menu className="h-[21px] w-[21px]" strokeWidth={2.2} />
+              <Menu className="h-[19px] w-[19px]" strokeWidth={2.2} />
             </button>
           )}
           <div className="flex min-w-0 items-center gap-2.5">
