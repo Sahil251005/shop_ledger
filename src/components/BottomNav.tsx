@@ -22,7 +22,7 @@ export function BottomNav({ active, onChange }: { active: Tab; onChange: (t: Tab
             <button
               key={key}
               onClick={() => onChange(key)}
-              className="flex flex-col items-center justify-center gap-1 py-2.5"
+              className="flex flex-col items-center justify-center gap-1.5 py-3"
             >
               <span
                 className={cn(
@@ -69,7 +69,7 @@ export function CustomerTabs({
             <button
               key={key}
               onClick={() => onChange(key)}
-              className="flex flex-col items-center justify-center gap-1 py-2.5"
+              className="flex flex-col items-center justify-center gap-1.5 py-3"
             >
               <span
                 className={cn(

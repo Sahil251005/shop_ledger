@@ -102,7 +102,7 @@ export default function StockScreen() {
 
   return (
     <div className="pb-4">
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[12px] font-medium text-muted">
@@ -144,7 +144,7 @@ export default function StockScreen() {
 
       {tab === "stock" ? (
         <>
-          <div className="px-4 pt-3">
+          <div className="px-5 pt-4">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
@@ -156,7 +156,7 @@ export default function StockScreen() {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between px-4">
+          <div className="mt-3 flex items-center justify-between px-5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">
               {t("allProducts")}
             </p>
@@ -184,7 +184,7 @@ export default function StockScreen() {
             </div>
           </div>
 
-          <div className="mt-2 px-4">
+          <div className="mt-2 px-5">
             {products === undefined ? (
               <SkeletonList />
             ) : filtered.length === 0 ? (
@@ -233,7 +233,7 @@ export default function StockScreen() {
           </div>
         </>
       ) : (
-        <div className="mt-3 px-4 space-y-3">
+        <div className="mt-3 px-5 space-y-3">
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             <button
               onClick={() => {
@@ -298,7 +298,7 @@ export default function StockScreen() {
               {filteredPurchases.map((p, i) => (
                 <div
                   key={p.id}
-                  className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
+                  className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-hair")}
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-mint-soft text-brand">
                     <PackagePlus className="h-4 w-4" />
@@ -398,7 +398,7 @@ function VariantRows({ product }: { product: ProductWithVariants }) {
           <div
             key={v.id}
             className={cn(
-              "flex items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5",
+              "flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-1.5",
               zero
                 ? "border-[#fecaca] bg-[#fef2f2]"
                 : low
@@ -518,7 +518,7 @@ function ProductRow({
       <div className="flex items-start gap-3 px-3 py-3">
         <Thumb src={product.image_url} name={product.name} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-semibold text-ink">{product.name}</p>
               <p className="mt-0.5 text-[13px] font-extrabold tracking-tight text-ink tnum">
@@ -677,9 +677,9 @@ function ProductSheet({
       onClose={onClose}
       title={product ? t("editProduct") : t("addProduct")}
       footer={
-        <div className="flex gap-2">
+        <div className="flex gap-2.5">
           {product && (
-            <Button variant="danger" onClick={() => onDelete(product)} className="px-4">
+            <Button variant="danger" onClick={() => onDelete(product)} className="px-5">
               <Trash2 className="h-4 w-4" />
             </Button>
           )}
@@ -763,10 +763,10 @@ function ProductSheet({
               + {t("addVariant")}
             </button>
           </div>
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {variants.map((v, idx) => (
               <div key={idx} className="rounded-xl border border-hair p-2.5">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2.5">
                   <Input
                     value={v.label}
                     onChange={(e) => updateVariant(idx, { label: e.target.value })}
@@ -782,7 +782,7 @@ function ProductSheet({
                     </button>
                   )}
                 </div>
-                <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="mt-2 grid grid-cols-3 gap-2.5">
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">
                       ₹
@@ -820,7 +820,7 @@ function ProductSheet({
           </div>
         </div>
 
-        <label className="flex items-center justify-between rounded-xl bg-band px-3 py-2.5">
+        <label className="flex items-center justify-between rounded-xl bg-band px-4 py-3">
           <span className="text-[12.5px] font-semibold text-ink">
             {active ? t("active") : t("inactive")}
           </span>
@@ -881,7 +881,7 @@ function StockEditSheet({
       onClose={onClose}
       title={product?.name ?? ""}
       footer={
-        <div className="flex gap-2">
+        <div className="flex gap-2.5">
           <Button variant="outline" full onClick={() => product && onPurchase(product)}>
             <PackagePlus className="h-4 w-4" /> {t("logPurchase")}
           </Button>
@@ -891,14 +891,14 @@ function StockEditSheet({
         </div>
       }
     >
-      <div className="space-y-2">
+      <div className="space-y-2.5">
         {product?.variants.map((v) => (
           <div key={v.id} className="rounded-xl border border-hair p-3">
             <div className="flex items-center justify-between">
               <span className="text-[13px] font-semibold text-ink">{v.label}</span>
               <span className="text-[12px] text-muted tnum">{money(v.price)}</span>
             </div>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-2 flex items-center gap-2.5">
               <button
                 onClick={() =>
                   setDraft((d) => ({
@@ -1011,7 +1011,7 @@ function PurchaseSheet({
             ))}
           </div>
         </Field>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-2 gap-2.5">
           <Field label={t("qtyAdded")}>
             <Input
               value={qty}

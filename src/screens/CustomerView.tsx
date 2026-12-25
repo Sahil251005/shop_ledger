@@ -56,7 +56,7 @@ export default function CustomerView({
 
   if (!myCustomer) {
     return (
-      <div className="px-4 pt-4">
+      <div className="px-5 pt-4">
         <div className="rounded-2xl border border-hair bg-white">
           <EmptyState
             icon={<ShoppingBag className="h-7 w-7" />}
@@ -75,8 +75,8 @@ export default function CustomerView({
     <div className="pb-4">
       {tab === "bills" ? (
         <>
-          <div className="px-4 pt-3">
-            <div className="relative overflow-hidden rounded-2xl bg-brand px-4 py-4 text-white">
+          <div className="px-5 pt-4">
+            <div className="relative overflow-hidden rounded-2xl bg-brand px-5 py-4 text-white">
               <p className="text-[11.5px] text-white/75">{t("outstandingBalance")}</p>
               <p className="mt-0.5 text-[30px] font-extrabold tracking-tight tnum">
                 {money(totals.due)}
@@ -91,7 +91,7 @@ export default function CustomerView({
                     setQrAmount(totals.due);
                     setQrOpen(true);
                   }}
-                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-2.5 text-[13px] font-bold text-brand-dark active:bg-mint"
+                  className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-white py-3 text-[13px] font-bold text-brand-dark active:bg-mint"
                 >
                   <QrCode className="h-4 w-4" /> {t("payNow")} · {money(totals.due)}
                 </button>
@@ -105,12 +105,12 @@ export default function CustomerView({
             </div>
           )}
 
-          <div className="mt-3 flex items-center justify-between px-4">
+          <div className="mt-3 flex items-center justify-between px-5">
             <p className="text-[13px] font-bold text-ink">{t("myBills")}</p>
             <span className="text-[11.5px] text-muted">{myBills.length} {t("bills")}</span>
           </div>
 
-          <div className="mt-2 px-4">
+          <div className="mt-2 px-5">
             {myBills.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-hair bg-white">
                 <EmptyState
@@ -194,7 +194,7 @@ function AccountTab({
   const shopPhoneReady = settings.phone.replace(/[^\d]/g, "").length >= 10;
   const shopUpiReady = settings.upi_id.trim().includes("@");
   return (
-    <div className="space-y-3 px-4 pt-3">
+    <div className="space-y-3 px-5 pt-4">
       <div className="rounded-2xl border border-hair bg-white p-4">
         <div className="flex items-center gap-3">
           <div className="grid h-12 w-12 place-items-center rounded-full bg-mint text-[16px] font-bold text-brand-dark">
@@ -206,7 +206,7 @@ function AccountTab({
           </div>
         </div>
         <Divider className="my-3" />
-        <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="grid grid-cols-3 gap-2.5 text-center">
           <div>
             <p className="text-[10.5px] text-muted">{t("totalSpent")}</p>
             <p className="text-[13px] font-bold text-ink tnum">{money(totals.billed)}</p>
@@ -231,7 +231,7 @@ function AccountTab({
         {shopUpiReady && (
           <p className="text-[12px] text-muted tnum">{settings.upi_id}</p>
         )}
-        <div className="mt-3 flex gap-2">
+        <div className="mt-3 flex gap-2.5">
           <Button
             variant="soft"
             size="sm"
@@ -261,7 +261,7 @@ function AccountTab({
       </div>
 
       <div className="rounded-2xl border border-hair bg-white">
-        <p className="px-4 pt-3 text-[13px] font-semibold text-ink">{t("paymentHistory")}</p>
+        <p className="px-5 pt-4 text-[13px] font-semibold text-ink">{t("paymentHistory")}</p>
         {payments.length === 0 ? (
           <EmptyState icon={<Wallet className="h-6 w-6" />} title={t("noData")} />
         ) : (
@@ -269,7 +269,7 @@ function AccountTab({
             {payments.map((p, i) => (
               <div
                 key={p.id}
-                className={cn("flex items-center gap-3 px-4 py-2.5", i > 0 && "border-t border-hair")}
+                className={cn("flex items-center gap-3 px-5 py-3", i > 0 && "border-t border-hair")}
               >
                 <span className="grid h-8 w-8 place-items-center rounded-full bg-mint-soft text-brand">
                   <IndianRupee className="h-3.5 w-3.5" />
@@ -307,7 +307,7 @@ function BillSheet({
     <Sheet open={bill != null} onClose={onClose} title={t("billDetails")}>
       {bill && (
         <div>
-          <div className="flex items-center justify-between rounded-2xl bg-band px-3 py-2.5">
+          <div className="flex items-center justify-between rounded-2xl bg-band px-4 py-3">
             <div>
               <p className="text-[12.5px] font-semibold text-ink">{bill.bill_number}</p>
               <p className="text-[11px] text-muted">{formatDate(bill.created_at)}</p>
@@ -327,7 +327,7 @@ function BillSheet({
             {bill.items.map((it, i) => (
               <div
                 key={it.id}
-                className={cn("flex items-start justify-between gap-2 px-3 py-2.5", i > 0 && "border-t border-hair")}
+                className={cn("flex items-start justify-between gap-2.5 px-4 py-3", i > 0 && "border-t border-hair")}
               >
                 <div className="min-w-0">
                   <p className="truncate text-[12.5px] font-semibold text-ink">{it.product_name}</p>
@@ -340,7 +340,7 @@ function BillSheet({
             ))}
           </div>
 
-          <div className="mt-3 space-y-1.5 rounded-xl border border-hair px-3 py-2.5">
+          <div className="mt-3 space-y-1.5 rounded-xl border border-hair px-4 py-3">
             <div className="flex justify-between">
               <span className="text-[12px] text-muted">{t("subtotal")}</span>
               <span className="text-[12.5px] font-medium text-ink tnum">{money(bill.subtotal)}</span>
@@ -377,7 +377,7 @@ function BillSheet({
               <p className="mt-3 text-center text-[11.5px] text-muted">{t("upiNotSet")}</p>
             )
           ) : (
-            <div className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-mint-soft py-2.5 text-[12.5px] font-semibold text-brand-dark">
+            <div className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-mint-soft py-3 text-[12.5px] font-semibold text-brand-dark">
               <CheckCircle2 className="h-4 w-4" /> {t("allClear")}
             </div>
           )}

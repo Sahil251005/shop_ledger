@@ -227,7 +227,14 @@ export function useTodayStats() {
 }
 
 export function useExpenses(): Expense[] | undefined {
-  return useLiveQuery(() => db.expenses.orderBy("expense_date").reverse().toArray(), []);
+  return useLiveQuery(async () => {
+    const rows = await db.expenses.toArray();
+    return rows.sort(
+      (a, b) =>
+        b.expense_date.localeCompare(a.expense_date) ||
+        b.updated_at.localeCompare(a.updated_at),
+    );
+  }, []);
 }
 
 export function useVariantCosts(): Map<string, number> | undefined {

@@ -33,7 +33,7 @@ export default function ProfitScreen() {
   const [range, setRange] = useState<Range>("month");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-  const [showAllExpenses, setShowAllExpenses] = useState(false);
+  const [view, setView] = useState<"profit" | "all" | "add">("profit");
 
   const inRange = (dateStr: string) => {
     const day = dateStr.slice(0, 10);
@@ -82,18 +82,29 @@ export default function ProfitScreen() {
 
   const loading = bills === undefined || expenses === undefined || costs === undefined;
 
-  if (showAllExpenses) {
+  if (view === "add") {
+    return (
+      <AddExpensePage
+        netProfit={metrics.net}
+        isDateInPeriod={inRange}
+        onBack={() => setView("profit")}
+        onSaved={() => setView("profit")}
+      />
+    );
+  }
+
+  if (view === "all") {
     return (
       <AllExpensesPage
         expenses={expenses ?? []}
-        onBack={() => setShowAllExpenses(false)}
+        onBack={() => setView("profit")}
       />
     );
   }
 
   return (
     <div className="pb-4">
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <p className="text-[12px] font-medium text-muted">{t("netProfit")}</p>
         <p
           className={cn(
@@ -106,7 +117,7 @@ export default function ProfitScreen() {
         <p className="mt-0.5 text-[11.5px] text-muted">{t("profitHint")}</p>
       </div>
 
-      <div className="mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 no-scrollbar">
+      <div className="mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
         {(
           [
             ["all", t("allTime")],
@@ -128,7 +139,7 @@ export default function ProfitScreen() {
       </div>
 
       {range === "custom" && (
-        <div className="mt-2 grid grid-cols-2 gap-2 px-4">
+        <div className="mt-2 grid grid-cols-2 gap-2.5 px-5">
           <Field label={t("fromDate")}>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </Field>
@@ -139,12 +150,12 @@ export default function ProfitScreen() {
       )}
 
       {loading ? (
-        <div className="mt-3 px-4">
+        <div className="mt-3 px-5">
           <div className="h-32 animate-pulse rounded-2xl bg-white" />
         </div>
       ) : (
         <>
-          <div className="mt-3 grid grid-cols-2 gap-2 px-4">
+          <div className="mt-3 grid grid-cols-2 gap-2.5 px-5">
             <MetricCard
               label={t("grossProfit")}
               value={money(metrics.gross)}
@@ -159,7 +170,7 @@ export default function ProfitScreen() {
             />
           </div>
 
-          <div className="mt-2 mx-4 rounded-xl border border-hair bg-white px-3.5 py-2.5">
+          <div className="mt-2 mx-5 rounded-xl border border-hair bg-white px-4 py-3.5">
             <div className="flex items-center justify-between text-[12px]">
               <span className="text-muted">{t("revenue")}</span>
               <span className="font-semibold text-ink tnum">{money(metrics.revenue)}</span>
@@ -178,21 +189,33 @@ export default function ProfitScreen() {
             </div>
           </div>
 
-          <div className="mt-4 px-4">
+          <div className="mt-4 px-5">
             <h3 className="text-[13px] font-bold text-ink">{t("totalExpenses")}</h3>
 
-            <ExpenseForm netProfit={metrics.net} isDateInPeriod={inRange} />
+            <button
+              onClick={() => setView("add")}
+              className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-dashed border-brand/25 bg-mint-soft px-4 py-4 text-left active:bg-mint"
+            >
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-brand text-white">
+                <Plus className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13.5px] font-semibold text-ink">{t("addExpense")}</p>
+                <p className="text-[11px] leading-relaxed text-muted">{t("addExpenseDesc")}</p>
+              </div>
+              <ChevronRight className="h-4 w-4 shrink-0 text-brand-dark" />
+            </button>
 
             {range === "all" ? (
               <button
-                onClick={() => setShowAllExpenses(true)}
-                className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-3.5 py-3 text-left active:bg-band"
+                onClick={() => setView("all")}
+                className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-4 py-4 text-left active:bg-band"
               >
                 <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mint-soft text-brand">
                   <Wallet className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[13px] font-semibold text-ink">{t("allExpenses")}</p>
+                  <p className="text-[13.5px] font-semibold text-ink">{t("allExpenses")}</p>
                   <p className="text-[11px] text-muted tnum">
                     {metrics.expenseList.length} {t("expensesLabel")} ·{" "}
                     {money(metrics.totalExpenses)}
@@ -216,9 +239,11 @@ export default function ProfitScreen() {
 function ExpenseForm({
   netProfit,
   isDateInPeriod,
+  onSaved,
 }: {
   netProfit: number;
   isDateInPeriod?: (dateStr: string) => boolean;
+  onSaved?: () => void;
 }) {
   const { t } = useApp();
   const { push } = useToast();
@@ -253,11 +278,12 @@ function ExpenseForm({
     setNote("");
     setCategory("");
     push(t("expenseSaved"));
+    onSaved?.();
   }
 
   return (
     <div className="mt-2 space-y-2.5 rounded-2xl border border-hair bg-white p-3">
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-2 gap-2.5">
         <Field label={t("expenseAmount")}>
           <Input
             value={amount}
@@ -282,7 +308,7 @@ function ExpenseForm({
       </Field>
 
       {previewAmount > 0 && (
-        <div className="rounded-xl border border-hair bg-band px-3 py-2.5">
+        <div className="rounded-xl border border-hair bg-band px-4 py-3">
           <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
             {t("expensePreviewTitle")}
           </p>
@@ -320,17 +346,22 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
   const { t } = useApp();
   const { push } = useToast();
   const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
+  const sorted = [...expenses].sort(
+    (a, b) =>
+      b.expense_date.localeCompare(a.expense_date) ||
+      b.updated_at.localeCompare(a.updated_at),
+  );
 
   return (
     <>
       <div className="mt-3 overflow-hidden rounded-2xl border border-hair bg-white">
-        {expenses.length === 0 ? (
+        {sorted.length === 0 ? (
           <EmptyState icon={<Wallet className="h-7 w-7" />} title={t("noExpenses")} />
         ) : (
-          expenses.map((e, i) => (
+          sorted.map((e, i) => (
             <div
               key={e.id}
-              className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
+              className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-hair")}
             >
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger">
                 <Wallet className="h-4 w-4" />
@@ -380,6 +411,46 @@ function ExpenseList({ expenses }: { expenses: Expense[] }) {
   );
 }
 
+function AddExpensePage({
+  netProfit,
+  isDateInPeriod,
+  onBack,
+  onSaved,
+}: {
+  netProfit: number;
+  isDateInPeriod: (dateStr: string) => boolean;
+  onBack: () => void;
+  onSaved: () => void;
+}) {
+  const { t } = useApp();
+
+  return (
+    <div className="pb-8">
+      <div className="flex items-center gap-3 px-5 pt-4">
+        <button
+          onClick={onBack}
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white"
+          aria-label={t("back")}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="min-w-0">
+          <h2 className="text-[18px] font-bold text-ink">{t("addExpense")}</h2>
+          <p className="text-[11.5px] text-muted">{t("addExpenseDesc")}</p>
+        </div>
+      </div>
+
+      <div className="mt-4 px-5">
+        <ExpenseForm
+          netProfit={netProfit}
+          isDateInPeriod={isDateInPeriod}
+          onSaved={onSaved}
+        />
+      </div>
+    </div>
+  );
+}
+
 function AllExpensesPage({
   expenses,
   onBack,
@@ -391,11 +462,11 @@ function AllExpensesPage({
   const total = expenses.reduce((s, e) => s + e.amount, 0);
 
   return (
-    <div className="pb-6">
-      <div className="flex items-center gap-2 px-4 pt-3">
+    <div className="pb-8">
+      <div className="flex items-center gap-3 px-5 pt-4">
         <button
           onClick={onBack}
-          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-hair bg-white"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-hair bg-white"
           aria-label={t("back")}
         >
           <ChevronLeft className="h-4 w-4" />
@@ -408,7 +479,7 @@ function AllExpensesPage({
         </div>
       </div>
 
-      <div className="mt-3 px-4">
+      <div className="mt-4 px-5">
         <ExpenseList expenses={expenses} />
       </div>
     </div>
@@ -427,7 +498,7 @@ function MetricCard({
   tone: "green" | "red";
 }) {
   return (
-    <div className="rounded-xl border border-hair bg-white px-3 py-2.5">
+    <div className="rounded-xl border border-hair bg-white px-4 py-3">
       <div
         className={cn(
           "flex items-center gap-1.5 text-[10.5px] font-semibold",

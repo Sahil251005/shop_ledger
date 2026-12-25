@@ -73,7 +73,7 @@ export default function CustomersScreen() {
 
   return (
     <div className="pb-4">
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="flex items-end justify-between">
           <div>
             <p className="text-[12px] font-medium text-muted">{t("pendingUdhar")}</p>
@@ -90,7 +90,7 @@ export default function CustomersScreen() {
         </div>
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
@@ -102,7 +102,7 @@ export default function CustomersScreen() {
         </div>
       </div>
 
-      <div className="mt-3 px-4">
+      <div className="mt-3 px-5">
         {balances === undefined ? (
           <div className="h-40 animate-pulse rounded-2xl bg-white" />
         ) : filtered.length === 0 ? (
@@ -211,7 +211,7 @@ function CustomerProfile({
 
   return (
     <div className="pb-6">
-      <div className="bg-brand px-4 pb-5 pt-4 text-white">
+      <div className="bg-brand px-5 pb-5 pt-4 text-white">
         <button onClick={onBack} className="mb-3 flex items-center gap-1 text-[12.5px] text-white/80">
           <ArrowLeft className="h-4 w-4" /> {t("titleCustomers")}
         </button>
@@ -229,7 +229,7 @@ function CustomerProfile({
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2.5">
           <div className="rounded-xl bg-white/10 px-3 py-2">
             <p className="text-[10.5px] text-white/70">{t("lifetime")}</p>
             <p className="text-[15px] font-bold tnum">{money(lifetime)}</p>
@@ -241,8 +241,8 @@ function CustomerProfile({
         </div>
       </div>
 
-      <div className="px-4 pt-3">
-        <div className="flex gap-2">
+      <div className="px-5 pt-4">
+        <div className="flex gap-2.5">
           <Button
             variant="soft"
             size="sm"
@@ -296,7 +296,7 @@ function CustomerProfile({
         ))}
       </div>
 
-      <div className="mt-3 px-4">
+      <div className="mt-3 px-5">
         {tab === "overview" && (
           <div className="overflow-hidden rounded-2xl border border-hair bg-white">
             {bills.length === 0 ? (
@@ -347,7 +347,7 @@ function CustomerProfile({
               payments.map((p, i) => (
                 <div
                   key={p.id}
-                  className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
+                  className={cn("flex items-center gap-3 px-4 py-3", i > 0 && "border-t border-hair")}
                 >
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-mint-soft text-brand">
                     <IndianRupee className="h-4 w-4" />
@@ -370,7 +370,7 @@ function CustomerProfile({
             <Button variant="outline" full onClick={() => setNoteOpen(true)} className="mb-2">
               <Plus className="h-4 w-4" /> {t("addNote")}
             </Button>
-            <div className="space-y-2">
+            <div className="space-y-2.5">
               {notes.length === 0 ? (
                 <div className="rounded-2xl border border-dashed border-hair bg-white">
                   <EmptyState icon={<StickyNote className="h-6 w-6" />} title={t("noNotes")} />
@@ -379,14 +379,14 @@ function CustomerProfile({
                 notes.map((n) => (
                   <div
                     key={n.id}
-                    className="flex items-stretch gap-2 rounded-xl border border-hair bg-white"
+                    className="flex items-stretch gap-2.5 rounded-xl border border-hair bg-white"
                   >
                     <button
                       onClick={() => setSelectedNote(n)}
-                      className="min-w-0 flex-1 px-3 py-2.5 text-left active:bg-band"
+                      className="min-w-0 flex-1 px-4 py-3 text-left active:bg-band"
                     >
                       <p className="text-[12.5px] leading-relaxed text-ink">{n.note}</p>
-                      <div className="mt-1.5 flex items-center gap-2 text-[10.5px] text-muted">
+                      <div className="mt-1.5 flex items-center gap-2.5 text-[10.5px] text-muted">
                         <span>{formatDate(n.created_at)}</span>
                         {n.follow_up_date && (
                           <span className="flex items-center gap-1 text-amber">
@@ -637,7 +637,7 @@ function NoteDetailSheet({
         <div>
           <div className="rounded-2xl border border-hair bg-white px-3.5 py-3">
             <p className="text-[13px] leading-relaxed text-ink">{note.note}</p>
-            <div className="mt-2 flex items-center gap-2 text-[10.5px] text-muted">
+            <div className="mt-2 flex items-center gap-2.5 text-[10.5px] text-muted">
               <span>{formatDate(note.created_at)}</span>
               {note.follow_up_date && (
                 <span className="flex items-center gap-1 text-amber">
@@ -647,7 +647,7 @@ function NoteDetailSheet({
             </div>
           </div>
 
-          <div className="mt-4 space-y-2">
+          <div className="mt-4 space-y-2.5">
             <Button
               full
               onClick={() => {

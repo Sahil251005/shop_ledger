@@ -272,6 +272,7 @@ const en = {
   toDate: "To",
   apply: "Apply",
   expenseCategoryPlaceholder: "e.g. Electricity, transport",
+  addExpenseDesc: "Record electricity, transport, packaging and more",
 
   myBills: "My bills",
   myAccount: "My account",
@@ -612,6 +613,7 @@ const mr: Dict = {
   toDate: "पर्यंत",
   apply: "लागू करा",
   expenseCategoryPlaceholder: "उदा. वीज, वाहतूक",
+  addExpenseDesc: "वीज, वाहतूक, पॅकेजिंग आणि इतर खर्च नोंदवा",
 
   myBills: "माझी बिले",
   myAccount: "माझे खाते",

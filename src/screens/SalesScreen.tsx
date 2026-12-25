@@ -97,7 +97,7 @@ export default function SalesScreen() {
 
   return (
     <div className="pb-4">
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="flex items-center justify-between">
           <div>
             <p className="text-[12px] font-medium text-muted">{t("titleSales")}</p>
@@ -106,7 +106,7 @@ export default function SalesScreen() {
             </p>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2.5">
           <Stat label={t("billsCount")} value={String(totals.count)} />
           <Stat label={t("collected")} value={money(totals.collected)} tone="green" />
           <Stat label={t("pending")} value={money(totals.pending)} tone="red" />
@@ -114,7 +114,7 @@ export default function SalesScreen() {
         <SalesTabs tab={tab} onChange={setTab} />
       </div>
 
-      <div className="px-4 pt-3">
+      <div className="px-5 pt-4">
         <div className="relative">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <input
@@ -126,7 +126,7 @@ export default function SalesScreen() {
         </div>
       </div>
 
-      <div className="mt-2 flex gap-1.5 overflow-x-auto px-4 pb-1 no-scrollbar">
+      <div className="mt-2 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
         {([
           ["all", t("all")],
           ["today", t("today")],
@@ -146,7 +146,7 @@ export default function SalesScreen() {
         ))}
       </div>
 
-      <div className="mt-2 px-4">
+      <div className="mt-2 px-5">
         {bills === undefined ? (
           <div className="h-40 animate-pulse rounded-2xl bg-white" />
         ) : filtered.length === 0 ? (
@@ -170,7 +170,7 @@ export default function SalesScreen() {
               >
                 <Avatar name={b.customer?.name ?? t("walkIn")} size={36} tone="slate" />
                 <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <p className="truncate text-[13.5px] font-bold text-ink">
                       {b.customer?.name ?? t("walkIn")}
                     </p>
@@ -326,7 +326,7 @@ export function BillDetailSheet({
     <Sheet open={bill != null} onClose={onClose} title={bill?.bill_number ?? ""}>
       {bill && (
         <div>
-          <div className="flex items-center justify-between rounded-2xl bg-band px-3 py-2.5">
+          <div className="flex items-center justify-between rounded-2xl bg-band px-4 py-3">
             <div>
               <p className="text-[12px] text-muted">{bill.customer?.name ?? t("walkIn")}</p>
               <p className="text-[11px] text-muted">{formatDate(bill.created_at)}</p>
@@ -341,7 +341,7 @@ export function BillDetailSheet({
             {bill.items.map((it, i) => (
               <div
                 key={it.id}
-                className={cn("flex items-start justify-between gap-2 px-3 py-2.5", i > 0 && "border-t border-hair")}
+                className={cn("flex items-start justify-between gap-2.5 px-4 py-3", i > 0 && "border-t border-hair")}
               >
                 <div className="min-w-0">
                   <p className="truncate text-[12.5px] font-semibold text-ink">{it.product_name}</p>
@@ -354,7 +354,7 @@ export function BillDetailSheet({
             ))}
           </div>
 
-          <div className="mt-3 space-y-1.5 rounded-xl border border-hair px-3 py-2.5">
+          <div className="mt-3 space-y-1.5 rounded-xl border border-hair px-4 py-3">
             <Row label={t("subtotal")} value={money(bill.subtotal)} />
             <Row label={t("discount")} value={`− ${money(bill.discount_amount)}`} />
             <Divider />
@@ -363,7 +363,7 @@ export function BillDetailSheet({
             {bill.due > 0 && <Row label={t("due")} value={money(bill.due)} tone="red" bold />}
           </div>
 
-          <div className="mt-4 grid grid-cols-2 gap-2">
+          <div className="mt-4 grid grid-cols-2 gap-2.5">
             <Button variant="soft" onClick={share} disabled={!bill.customer?.phone}>
               <MessageCircle className="h-4 w-4" /> {t("share")}
             </Button>
@@ -476,14 +476,14 @@ function SettingsTab({
 
   return (
     <div className="pb-6">
-      <div className="flex items-center gap-2 px-4 pt-3">
+      <div className="flex items-center gap-2.5 px-5 pt-4">
         <button onClick={onBack} className="grid h-9 w-9 place-items-center rounded-full bg-white border border-hair">
           <ChevronDown className="h-4 w-4 rotate-90" />
         </button>
         <h2 className="text-[17px] font-bold text-ink">{t("shopSettings")}</h2>
       </div>
 
-      <div className="mt-3 space-y-3 px-4">
+      <div className="mt-3 space-y-3 px-5">
         <div className="rounded-2xl border border-hair bg-white p-4">
           <div className="mb-3 flex items-center gap-2.5">
             <span className="grid h-9 w-9 place-items-center rounded-xl bg-mint text-brand-dark">
@@ -516,7 +516,7 @@ function SettingsTab({
                 placeholder="919834224045"
               />
             </Field>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-2 gap-2.5">
               <Field label={t("billPrefix")}>
                 <Input value={prefix} onChange={(e) => setPrefix(e.target.value.toUpperCase())} />
               </Field>
@@ -543,7 +543,7 @@ function SettingsTab({
               <p className="text-[11px] text-muted">{t("defaultLanguage")}</p>
             </div>
           </div>
-          <div className="flex gap-2">
+          <div className="flex gap-2.5">
             {(["en", "mr"] as const).map((l) => (
               <button
                 key={l}
@@ -552,7 +552,7 @@ function SettingsTab({
                   setDefaultLang(l);
                 }}
                 className={cn(
-                  "flex-1 rounded-full py-2.5 text-[13px] font-semibold",
+                  "flex-1 rounded-full py-3 text-[13px] font-semibold",
                   lang === l ? "bg-brand text-white" : "bg-band text-muted",
                 )}
               >
@@ -562,12 +562,12 @@ function SettingsTab({
           </div>
         </div>
 
-        <div className="rounded-2xl border border-hair bg-band px-4 py-3">
-          <div className="flex items-center gap-2 text-[11.5px] text-muted">
+        <div className="rounded-2xl border border-hair bg-band px-5 py-3">
+          <div className="flex items-center gap-2.5 text-[11.5px] text-muted">
             <Hash className="h-3.5 w-3.5" />
             {t("billNo")}: {prefix}-0001
           </div>
-          <div className="mt-1 flex items-center gap-2 text-[11.5px] text-muted">
+          <div className="mt-1 flex items-center gap-2.5 text-[11.5px] text-muted">
             <Phone className="h-3.5 w-3.5" />
             {t("whatsapp")}: +{phone}
           </div>

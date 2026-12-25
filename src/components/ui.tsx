@@ -39,9 +39,9 @@ export function Button({
     amber: "bg-[#fffbeb] text-amber active:bg-[#fef3c7]",
   };
   const sizes: Record<BtnSize, string> = {
-    sm: "h-9 px-3.5 text-[13px]",
-    md: "h-11 px-4 text-[14px]",
-    lg: "h-12 px-5 text-[15px]",
+    sm: "h-10 px-4 text-[13px]",
+    md: "h-12 px-5 text-[14px]",
+    lg: "h-12 px-6 text-[15px]",
   };
   return (
     <button
@@ -77,22 +77,22 @@ export function Field({
   return (
     <label className={cn("block", className)}>
       {label && (
-        <span className="mb-1.5 block text-[12.5px] font-semibold text-muted">{label}</span>
+        <span className="mb-2 block text-[12.5px] font-semibold text-muted">{label}</span>
       )}
       {children}
-      {hint && <span className="mt-1 block text-[11.5px] text-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[11.5px] text-muted">{hint}</span>}
     </label>
   );
 }
 
 const inputBase =
-  "w-full rounded-xl border border-hair bg-white px-3.5 text-[15px] text-ink placeholder:text-muted/60 focus:border-brand/50 focus:ring-2 focus:ring-brand/15 transition";
+  "w-full rounded-xl border border-hair bg-white px-4 text-[15px] text-ink placeholder:text-muted/60 focus:border-brand/50 focus:ring-2 focus:ring-brand/15 transition";
 
 export function Input({
   className,
   ...rest
 }: React.InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={cn(inputBase, "h-11", className)} />;
+  return <input {...rest} className={cn(inputBase, "h-12", className)} />;
 }
 
 export function Textarea({
@@ -108,7 +108,7 @@ export function Select({
   ...rest
 }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...rest} className={cn(inputBase, "h-11 appearance-none pr-9", className)}>
+    <select {...rest} className={cn(inputBase, "h-12 appearance-none pr-10", className)}>
       {children}
     </select>
   );
@@ -153,7 +153,7 @@ export function Sheet({
           wide && "max-w-[480px]",
         )}
       >
-        <div className="flex items-center justify-between px-5 pt-3 pb-2 shrink-0">
+        <div className="flex items-center justify-between px-6 pt-4 pb-2 shrink-0">
           <div className="mx-auto absolute left-1/2 top-2 h-1 w-10 -translate-x-1/2 rounded-full bg-hair" />
           <h2 className="mt-2 text-[16px] font-bold text-ink">{title}</h2>
           <button
@@ -163,9 +163,9 @@ export function Sheet({
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 pb-4 no-scrollbar">{children}</div>
+        <div className="flex-1 overflow-y-auto px-6 pb-6 no-scrollbar">{children}</div>
         {footer && (
-          <div className="shrink-0 border-t border-hair px-5 py-3 pb-[max(12px,env(safe-area-inset-bottom))] bg-white rounded-b-3xl">
+          <div className="shrink-0 border-t border-hair px-6 py-4 pb-[max(16px,env(safe-area-inset-bottom))] bg-white rounded-b-3xl">
             {footer}
           </div>
         )}
@@ -188,12 +188,12 @@ export function EmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center px-8 py-16 text-center">
+    <div className="flex flex-col items-center justify-center px-10 py-20 text-center">
       <div className="mb-4 grid h-16 w-16 place-items-center rounded-3xl bg-mint-soft text-brand">
         {icon}
       </div>
       <p className="text-[15px] font-bold text-ink">{title}</p>
-      {desc && <p className="mt-1.5 max-w-[260px] text-[13px] leading-relaxed text-muted">{desc}</p>}
+      {desc && <p className="mt-2 max-w-[280px] text-[13px] leading-relaxed text-muted">{desc}</p>}
       {action && <div className="mt-5">{action}</div>}
     </div>
   );
@@ -291,7 +291,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={{ push }}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[86px] z-[60] flex flex-col items-center gap-2 px-5">
+      <div className="pointer-events-none fixed inset-x-0 bottom-[100px] z-[60] flex flex-col items-center gap-2.5 px-6">
         {items.map((it) => (
           <div
             key={it.id}
@@ -339,12 +339,12 @@ export function ConfirmDialog({
 }) {
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[110] flex items-center justify-center px-6">
+    <div className="fixed inset-0 z-[110] flex items-center justify-center px-7">
       <button className="absolute inset-0 bg-ink/35" onClick={onCancel} aria-label="Close" />
-      <div className="animate-fade-up relative w-full max-w-[320px] rounded-2xl bg-white p-5">
+      <div className="animate-fade-up relative w-full max-w-[340px] rounded-2xl bg-white p-6">
         <p className="text-[16px] font-bold text-ink">{title}</p>
-        {desc && <p className="mt-1.5 text-[13px] leading-relaxed text-muted">{desc}</p>}
-        <div className="mt-5 flex gap-2">
+        {desc && <p className="mt-2 text-[13px] leading-relaxed text-muted">{desc}</p>}
+        <div className="mt-6 flex gap-2.5">
           <Button variant="outline" full onClick={onCancel}>
             {cancelLabel}
           </Button>

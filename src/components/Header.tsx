@@ -20,7 +20,7 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 pt-[env(safe-area-inset-top)]">
-      <div className="flex h-14 items-center justify-between px-4">
+      <div className="flex h-16 items-center justify-between px-5">
         <button
           onClick={() => setMenu((v) => !v)}
           className="flex min-w-0 items-center gap-2.5"
@@ -87,8 +87,8 @@ export function Header() {
             onClick={() => setMenu(false)}
             className="fixed inset-0 z-30"
           />
-          <div className="animate-fade-up absolute left-3 right-3 top-[58px] z-40 rounded-2xl border border-hair bg-white p-1.5 shadow-sm">
-          <div className="px-3 py-2">
+          <div className="animate-fade-up absolute left-4 right-4 top-[66px] z-40 rounded-2xl border border-hair bg-white p-2 shadow-sm">
+          <div className="px-4 py-2.5">
             <p className="text-[13px] font-bold text-ink">{session?.full_name}</p>
             <p className="truncate text-[11.5px] text-muted">{session?.email}</p>
             {session?.offline && (
@@ -98,7 +98,7 @@ export function Header() {
             )}
           </div>
           <div className="my-1 h-px bg-hair" />
-          <div className="flex items-center justify-between px-3 py-2">
+          <div className="flex items-center justify-between px-4 py-2.5">
             <span className="text-[12.5px] text-muted">{t("language")}</span>
             <div className="flex items-center gap-1">
               <button
@@ -121,7 +121,7 @@ export function Header() {
               setMenu(false);
               void signOut();
             }}
-            className="w-full rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
+            className="w-full rounded-xl px-4 py-3 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
           >
             {t("signOut")}
           </button>
@@ -130,7 +130,7 @@ export function Header() {
               setMenu(false);
               setDeleteConfirmOpen(true);
             }}
-            className="w-full rounded-xl px-3 py-2.5 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
+            className="w-full rounded-xl px-4 py-3 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
           >
             {t("deleteAccount")}
           </button>
@@ -165,7 +165,7 @@ export function OfflineBanner() {
   const { t, sync } = useApp();
   if (sync.online) return null;
   return (
-    <div className="flex items-center justify-center gap-1.5 bg-[#fffbeb] px-4 py-1.5 text-[11.5px] font-medium text-amber">
+    <div className="flex items-center justify-center gap-1.5 bg-[#fffbeb] px-5 py-2 text-[11.5px] font-medium text-amber">
       <WifiIcon /> {t("offlineBanner")}
     </div>
   );

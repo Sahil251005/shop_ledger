@@ -40,7 +40,7 @@ function Shell() {
       <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-band">
         <Header />
         <OfflineBanner />
-        <main className="pb-[76px]">
+        <main className="pb-[96px]">
           <CustomerView tab={customerTab} />
         </main>
         <CustomerTabs active={customerTab} onChange={setCustomerTab} />
@@ -53,7 +53,7 @@ function Shell() {
     <div className="mx-auto min-h-dvh w-full max-w-[430px] bg-band">
       <Header />
       <OfflineBanner />
-      <main className="pb-[76px]">
+      <main className="pb-[96px]">
         <div key={tab} className="animate-fade-up">
           {tab === "bill" && <BillScreen />}
           {tab === "stock" && <StockScreen />}
