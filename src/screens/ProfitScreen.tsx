@@ -198,25 +198,6 @@ export default function ProfitScreen() {
             />
           </div>
 
-          <div className="mt-2 mx-5 rounded-xl border border-hair bg-surface px-4 py-3.5">
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-muted">{t("revenue")}</span>
-              <span className="font-semibold text-ink tnum">{money(metrics.revenue)}</span>
-            </div>
-            <div className="mt-1 flex items-center justify-between text-[12px]">
-              <span className="text-muted">{t("discount")}</span>
-              <span className="font-semibold text-danger tnum">− {money(metrics.discount)}</span>
-            </div>
-            <div className="mt-1 flex items-center justify-between text-[12px]">
-              <span className="text-muted">{t("costOfGoods")}</span>
-              <span className="font-semibold text-danger tnum">− {money(metrics.cost)}</span>
-            </div>
-            <div className="mt-1 flex items-center justify-between border-t border-hair pt-1.5 text-[12px]">
-              <span className="font-semibold text-ink">{t("qty")}</span>
-              <span className="font-bold text-ink tnum">{metrics.items}</span>
-            </div>
-          </div>
-
           <div className="mt-4 px-5">
             <h3 className="text-[13px] font-bold text-ink">{t("totalExpenses")}</h3>
 
