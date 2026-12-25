@@ -14,6 +14,9 @@ import {
   Phone,
   Check,
   TrendingUp,
+  Download,
+  FileText,
+  FileSpreadsheet,
 } from "lucide-react";
 import { Avatar } from "../components/ui";
 import { useApp } from "../context/AppContext";
@@ -35,6 +38,8 @@ import {
 import { deleteBill, recordPayment } from "../lib/actions";
 import { UpiQrModal } from "../components/UpiQrModal";
 import { buildWhatsAppReceipt, hasUpiId, isValidUpiId, whatsappUrl } from "../lib/receipt";
+import { exportBillsCsv, exportSingleBillPdf } from "../lib/exports";
+import { BillExportSheet } from "../components/BillExportSheet";
 import ProfitScreen from "./ProfitScreen";
 
 type Filter = "all" | "today" | "month" | "unpaid";
@@ -52,6 +57,7 @@ export default function SalesScreen() {
   const [qrAmount, setQrAmount] = useState(0);
   const [qrPhone, setQrPhone] = useState<string | null>(null);
   const [qrOpen, setQrOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -105,6 +111,12 @@ export default function SalesScreen() {
               {money(totals.sales)}
             </p>
           </div>
+          <button
+            onClick={() => setExportOpen(true)}
+            className="flex items-center gap-1.5 rounded-full border border-hair bg-white px-3.5 py-2 text-[12px] font-semibold text-ink active:bg-band"
+          >
+            <Download className="h-3.5 w-3.5" /> {t("export")}
+          </button>
         </div>
         <div className="mt-3 grid grid-cols-3 gap-2.5">
           <Stat label={t("billsCount")} value={String(totals.count)} />
@@ -225,6 +237,12 @@ export default function SalesScreen() {
       />
 
       <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} phone={qrPhone} />
+
+      <BillExportSheet
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        bills={bills ?? []}
+      />
     </div>
   );
 }
@@ -309,6 +327,26 @@ export function BillDetailSheet({
     window.open(url, "_blank");
   }
 
+  async function downloadPdf() {
+    if (!bill) return;
+    try {
+      await exportSingleBillPdf(bill.id, settings);
+      push(t("exported"));
+    } catch {
+      push(t("exportFailed"), "error");
+    }
+  }
+
+  async function downloadCsv() {
+    if (!bill) return;
+    try {
+      await exportBillsCsv([bill], `bill-${bill.bill_number}`);
+      push(t("exported"));
+    } catch {
+      push(t("exportFailed"), "error");
+    }
+  }
+
   async function collect() {
     if (!bill || bill.due <= 0) return;
     await recordPayment({
@@ -377,6 +415,15 @@ export function BillDetailSheet({
               </Button>
             )}
           </div>
+          <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+            <Button variant="outline" onClick={downloadPdf}>
+              <FileText className="h-4 w-4" /> PDF
+            </Button>
+            <Button variant="outline" onClick={downloadCsv}>
+              <FileSpreadsheet className="h-4 w-4" /> CSV
+            </Button>
+          </div>
+
           {!bill.customer?.phone && (
             <p className="mt-2 text-center text-[11.5px] text-muted">{t("addCustomerPhone")}</p>
           )}

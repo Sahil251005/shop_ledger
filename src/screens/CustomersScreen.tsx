@@ -12,6 +12,7 @@ import {
   StickyNote,
   ArrowLeft,
   Wallet,
+  Download,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import {
@@ -24,6 +25,7 @@ import {
 } from "../lib/hooks";
 import { db } from "../lib/db";
 import { UpiQrModal } from "../components/UpiQrModal";
+import { BillExportSheet } from "../components/BillExportSheet";
 import { BillDetailSheet } from "./SalesScreen";
 import { cn, formatDate, formatDateTime, money, round2 } from "../lib/utils";
 import {
@@ -183,6 +185,7 @@ function CustomerProfile({
   const [billDetail, setBillDetail] = useState<BillWithItems | null>(null);
   const [qrAmount, setQrAmount] = useState(0);
   const [qrOpen, setQrOpen] = useState(false);
+  const [exportOpen, setExportOpen] = useState(false);
 
   useEffect(() => {
     if (!selectedBillId) {
@@ -275,6 +278,15 @@ function CustomerProfile({
             <IndianRupee className="h-3.5 w-3.5" /> {t("pay")}
           </Button>
         </div>
+        <Button
+          variant="outline"
+          size="sm"
+          full
+          className="mt-2.5"
+          onClick={() => setExportOpen(true)}
+        >
+          <Download className="h-3.5 w-3.5" /> {t("exportBills")}
+        </Button>
       </div>
 
       <div className="mx-4 mt-3 flex rounded-full bg-band p-0.5">
@@ -448,6 +460,14 @@ function CustomerProfile({
         }}
       />
       <UpiQrModal open={qrOpen} onClose={() => setQrOpen(false)} amount={qrAmount} />
+
+      <BillExportSheet
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        bills={bills}
+        title={customer.name}
+        defaultScope="all"
+      />
     </div>
   );
 }
