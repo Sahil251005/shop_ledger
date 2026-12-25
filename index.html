@@ -15,7 +15,7 @@
         const stored = localStorage.getItem("theme");
         const dark = stored === "dark" || (!stored && window.matchMedia("(prefers-color-scheme: dark)").matches);
         if (dark) document.documentElement.classList.add("dark");
-        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#05080d");
+        if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#050505");
       } catch (e) {}
     </script>
     <title>Shop Ledger</title>

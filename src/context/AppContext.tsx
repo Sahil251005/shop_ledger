@@ -92,7 +92,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute("content", theme === "dark" ? "#05080d" : "#16A34A");
+      ?.setAttribute("content", theme === "dark" ? "#050505" : "#16A34A");
   }, [theme]);
 
   const setLang = useCallback((l: Lang) => {
