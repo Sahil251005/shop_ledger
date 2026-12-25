@@ -12,6 +12,7 @@ export const SYNC_ORDER: SyncTable[] = [
   "bill_items",
   "payment_history",
   "customer_notes",
+  "expenses",
 ];
 
 export type SyncState = {

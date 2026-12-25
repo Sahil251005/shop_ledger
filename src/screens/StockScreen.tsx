@@ -37,6 +37,7 @@ interface VariantDraft {
   id?: string;
   label: string;
   price: string;
+  buying_price: string;
   stock: string;
 }
 
@@ -87,10 +88,16 @@ export default function StockScreen() {
   const stockValue = useMemo(
     () =>
       (products ?? []).reduce(
-        (sum, p) => sum + p.variants.reduce((s, v) => s + v.stock_qty * v.price, 0),
+        (sum, p) => sum + p.variants.reduce((s, v) => s + v.stock_qty * v.buying_price, 0),
         0,
       ),
     [products],
+  );
+
+  const purchaseAmountTotal = useMemo(
+    () =>
+      filteredPurchases.reduce((sum, p) => sum + p.qty_added * p.unit_cost, 0),
+    [filteredPurchases],
   );
 
   return (
@@ -98,9 +105,11 @@ export default function StockScreen() {
       <div className="px-4 pt-3">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-[12px] font-medium text-muted">{t("totalStockValue")}</p>
+            <p className="text-[12px] font-medium text-muted">
+              {tab === "stock" ? t("totalStockValue") : t("totalPurchaseAmount")}
+            </p>
             <p className="text-[24px] font-extrabold tracking-tight text-ink tnum">
-              {money(stockValue)}
+              {tab === "stock" ? money(stockValue) : money(purchaseAmountTotal)}
             </p>
           </div>
           <Button size="sm" onClick={() => {
@@ -303,9 +312,14 @@ export default function StockScreen() {
                       {formatDate(p.purchased_at)} · {money(p.unit_cost)} × {p.qty_added}
                     </p>
                   </div>
-                  <p className="text-[12.5px] font-bold text-brand-dark tnum">
-                    +{p.qty_added}
-                  </p>
+                  <div className="text-right">
+                    <p className="text-[12.5px] font-bold text-brand-dark tnum">
+                      {money(p.qty_added * p.unit_cost)}
+                    </p>
+                    <p className="text-[10.5px] text-muted tnum">
+                      +{p.qty_added} qty
+                    </p>
+                  </div>
                 </div>
               ))}
             </div>
@@ -596,9 +610,10 @@ function ProductSheet({
             id: v.id,
             label: v.label,
             price: String(v.price),
+            buying_price: String(v.buying_price ?? 0),
             stock: String(v.stock_qty),
           }))
-        : [{ label: "", price: "", stock: "" }],
+        : [{ label: "", price: "", buying_price: "", stock: "" }],
     );
   }, [key, hydratedFor, product]);
 
@@ -617,7 +632,7 @@ function ProductSheet({
   }
 
   function addVariantRow() {
-    setVariants((prev) => [...prev, { label: "", price: "", stock: "" }]);
+    setVariants((prev) => [...prev, { label: "", price: "", buying_price: "", stock: "" }]);
   }
 
   function updateVariant(idx: number, patch: Partial<VariantDraft>) {
@@ -645,6 +660,7 @@ function ProductSheet({
           id: v.id,
           label: v.label.trim(),
           price: Number(v.price) || 0,
+          buying_price: Number(v.buying_price) || 0,
           stock_qty: Number(v.stock) || 0,
         })),
       },
@@ -766,7 +782,19 @@ function ProductSheet({
                     </button>
                   )}
                 </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
+                <div className="mt-2 grid grid-cols-3 gap-2">
+                  <div className="relative">
+                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">
+                      ₹
+                    </span>
+                    <Input
+                      value={v.buying_price}
+                      onChange={(e) => updateVariant(idx, { buying_price: e.target.value.replace(/[^\d.]/g, "") })}
+                      inputMode="decimal"
+                      placeholder={t("buyingPrice")}
+                      className="h-9 pl-7 text-[13px]"
+                    />
+                  </div>
                   <div className="relative">
                     <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[12px] text-muted">
                       ₹
@@ -775,7 +803,7 @@ function ProductSheet({
                       value={v.price}
                       onChange={(e) => updateVariant(idx, { price: e.target.value.replace(/[^\d.]/g, "") })}
                       inputMode="decimal"
-                      placeholder={t("variantPrice")}
+                      placeholder={t("sellingPrice")}
                       className="h-9 pl-7 text-[13px]"
                     />
                   </div>

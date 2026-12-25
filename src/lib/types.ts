@@ -49,7 +49,18 @@ export interface ProductVariant {
   product_id: string;
   label: string;
   price: number;
+  buying_price: number;
   stock_qty: number;
+  client_sync_id: string;
+  updated_at: string;
+}
+
+export interface Expense {
+  id: string;
+  amount: number;
+  category: string;
+  note: string | null;
+  expense_date: string;
   client_sync_id: string;
   updated_at: string;
 }

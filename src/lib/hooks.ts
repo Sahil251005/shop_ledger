@@ -5,6 +5,7 @@ import type {
   BillItem,
   Customer,
   CustomerNote,
+  Expense,
   PaymentHistory,
   Product,
   ProductVariant,
@@ -213,14 +214,6 @@ export function useTodayStats() {
     );
     const totalBilled = round2(bills.reduce((s, b) => s + b.total_amount, 0));
     const totalPaid = round2(payments.reduce((s, p) => s + p.amount, 0));
-    return {
-      todaySales,
-      todayCollected,
-      todayBillCount: todayBills.length,
-      pendingUdhar: round2(Math.max(0, totalBilled - totalPaid)),
-      totalBilled,
-      totalPaid,
-      billCount: bills.length,
-    };
-  }, []);
+export function useExpenses(): Expense[] | undefined {
+  return useLiveQuery(() => db.expenses.orderBy("expense_date").reverse().toArray(), []);
 }

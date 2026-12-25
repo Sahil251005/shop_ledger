@@ -4,6 +4,7 @@ import type {
   BillItem,
   Customer,
   CustomerNote,
+  Expense,
   MetaRow,
   PaymentHistory,
   Product,
@@ -28,6 +29,7 @@ class ShopLedgerDB extends Dexie {
   bill_items!: Table<BillItem, string>;
   payment_history!: Table<PaymentHistory, string>;
   customer_notes!: Table<CustomerNote, string>;
+  expenses!: Table<Expense, string>;
   sync_queue!: Table<SyncQueueItem, number>;
   meta!: Table<MetaRow, string>;
 
@@ -44,6 +46,7 @@ class ShopLedgerDB extends Dexie {
       bill_items: "id, bill_id, product_id, client_sync_id",
       payment_history: "id, bill_id, customer_id, paid_at, client_sync_id",
       customer_notes: "id, customer_id, client_sync_id",
+      expenses: "id, expense_date, client_sync_id",
       sync_queue: "++id, table, client_sync_id, created_at",
       meta: "key",
     });

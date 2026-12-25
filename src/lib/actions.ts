@@ -6,6 +6,7 @@ import type {
   BillItem,
   CartLine,
   Customer,
+  Expense,
   PaymentHistory,
   PaymentMode,
   PaymentStatus,
@@ -199,12 +200,13 @@ export interface ProductInput {
   image_url: string | null;
   usage_instructions: string;
   is_active: boolean;
-  variants: Array<{
-    id?: string;
-    label: string;
-    price: number;
-    stock_qty: number;
-  }>;
+    variants: Array<{
+      id?: string;
+      label: string;
+      price: number;
+      buying_price: number;
+      stock_qty: number;
+    }>;
 }
 
 export async function saveProduct(
@@ -238,6 +240,7 @@ export async function saveProduct(
     product_id: product.id,
     label: v.label,
     price: round2(v.price),
+    buying_price: round2(v.buying_price),
     stock_qty: Math.max(0, Math.round(v.stock_qty)),
     client_sync_id: uid(),
     updated_at: now,
@@ -317,7 +320,50 @@ export async function addPurchase(input: {
   void notifyQueued();
 }
 
-export async function setVariantStock(variantId: string, stock: number): Promise<void> {
+export async function saveExpense(input: {
+  amount: number;
+  category: string;
+  note: string;
+  date?: string;
+}, existingId?: string): Promise<Expense> {
+  const now = nowISO();
+  const existing = existingId ? await db.expenses.get(existingId) : undefined;
+  const expense: Expense = existing
+    ? {
+        ...existing,
+        amount: round2(input.amount),
+        category: input.category.trim() || "General",
+        note: input.note.trim() || null,
+        expense_date: input.date ?? existing.expense_date,
+        updated_at: now,
+      }
+    : {
+        id: uid(),
+        amount: round2(input.amount),
+        category: input.category.trim() || "General",
+        note: input.note.trim() || null,
+        expense_date: input.date ?? now.slice(0, 10),
+        client_sync_id: uid(),
+        updated_at: now,
+      };
+  await db.transaction("rw", [db.expenses, db.sync_queue], async () => {
+    await db.expenses.put(expense);
+    await queueUpsert("expenses", { ...expense });
+  });
+  void notifyQueued();
+  return expense;
+}
+
+export async function deleteExpense(expenseId: string): Promise<void> {
+  await db.transaction("rw", [db.expenses], async () => {
+    await db.expenses.delete(expenseId);
+  });
+  try {
+    await supabase.from("expenses").delete().eq("id", expenseId);
+  } catch {
+    /* offline */
+  }
+}
   const variant = await db.product_variants.get(variantId);
   if (!variant) return;
   const next = Math.max(0, Math.round(stock));
