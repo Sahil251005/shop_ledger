@@ -1,5 +1,13 @@
 import { useMemo, useState } from "react";
-import { Plus, Trash2, TrendingUp, TrendingDown, Wallet } from "lucide-react";
+import {
+  Plus,
+  Trash2,
+  TrendingUp,
+  TrendingDown,
+  Wallet,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useBills, useExpenses, useVariantCosts } from "../lib/hooks";
 import { deleteExpense, saveExpense } from "../lib/actions";
@@ -18,7 +26,6 @@ type Range = "all" | "month" | "custom";
 
 export default function ProfitScreen() {
   const { t } = useApp();
-  const { push } = useToast();
   const bills = useBills();
   const expenses = useExpenses();
   const costs = useVariantCosts();
@@ -26,13 +33,7 @@ export default function ProfitScreen() {
   const [range, setRange] = useState<Range>("month");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
-
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("");
-  const [note, setNote] = useState("");
-  const [date, setDate] = useState(todayKey());
-  const [busy, setBusy] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
+  const [showAllExpenses, setShowAllExpenses] = useState(false);
 
   const inRange = (dateStr: string) => {
     const day = dateStr.slice(0, 10);
@@ -79,36 +80,17 @@ export default function ProfitScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bills, expenses, costs, range, from, to]);
 
-  const previewAmount = Number(amount) || 0;
-  const expenseInRange = inRange(date || todayKey());
-  const previewBefore = metrics.net;
-  const previewAfter = round2(
-    previewBefore - (expenseInRange ? previewAmount : 0),
-  );
-
-  async function submitExpense() {
-    const value = Number(amount);
-    if (!value || value <= 0) {
-      push(t("required"), "error");
-      return;
-    }
-    setBusy(true);
-    await saveExpense({
-      amount: value,
-      category,
-      note,
-      date: date || undefined,
-      profitBefore: previewBefore,
-      profitAfter: previewAfter,
-    });
-    setBusy(false);
-    setAmount("");
-    setNote("");
-    setCategory("");
-    push(t("expenseSaved"));
-  }
-
   const loading = bills === undefined || expenses === undefined || costs === undefined;
+
+  if (showAllExpenses) {
+    return (
+      <AllExpensesPage
+        expenses={expenses ?? []}
+        netProfit={metrics.net}
+        onBack={() => setShowAllExpenses(false)}
+      />
+    );
+  }
 
   return (
     <div className="pb-4">
@@ -200,116 +182,185 @@ export default function ProfitScreen() {
           <div className="mt-4 px-4">
             <h3 className="text-[13px] font-bold text-ink">{t("totalExpenses")}</h3>
 
-            <div className="mt-2 space-y-2.5 rounded-2xl border border-hair bg-white p-3">
-              <div className="grid grid-cols-2 gap-2">
-                <Field label={t("expenseAmount")}>
-                  <Input
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
-                    inputMode="decimal"
-                    placeholder="0"
-                  />
-                </Field>
-                <Field label={t("expenseDate")}>
-                  <Input
-                    type="date"
-                    value={date}
-                    onChange={(e) => setDate(e.target.value)}
-                  />
-                </Field>
-              </div>
-              <Field label={t("expenseCategory")}>
-                <Input
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder={t("expenseCategoryPlaceholder")}
-                />
-              </Field>
-              <Field label={`${t("expenseNote")} (${t("optional")})`}>
-                <Input value={note} onChange={(e) => setNote(e.target.value)} />
-              </Field>
+            <ExpenseForm netProfit={metrics.net} isDateInPeriod={inRange} />
 
-              {previewAmount > 0 && (
-                <div className="rounded-xl border border-hair bg-band px-3 py-2.5">
-                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
-                    {t("expensePreviewTitle")}
+            {range === "all" ? (
+              <button
+                onClick={() => setShowAllExpenses(true)}
+                className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-hair bg-white px-3.5 py-3 text-left active:bg-band"
+              >
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-mint-soft text-brand">
+                  <Wallet className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[13px] font-semibold text-ink">{t("allExpenses")}</p>
+                  <p className="text-[11px] text-muted tnum">
+                    {metrics.expenseList.length} {t("expensesLabel")} ·{" "}
+                    {money(metrics.totalExpenses)}
                   </p>
-                  <div className="mt-1.5 flex items-center justify-between text-[12.5px]">
-                    <span className="text-muted">{t("profitBefore")}</span>
-                    <span className="font-semibold text-ink tnum">{money(previewBefore)}</span>
-                  </div>
-                  <div className="mt-1 flex items-center justify-between text-[12.5px]">
-                    <span className="text-muted">{t("profitAfter")}</span>
-                    <span
-                      className={cn(
-                        "font-bold tnum",
-                        previewAfter >= 0 ? "text-brand-dark" : "text-danger",
-                      )}
-                    >
-                      {money(previewAfter)}
-                    </span>
-                  </div>
-                  {!expenseInRange && (
-                    <p className="mt-1.5 text-[10.5px] leading-relaxed text-amber">
-                      {t("expenseOutsidePeriod")}
-                    </p>
-                  )}
                 </div>
-              )}
-
-              <Button full onClick={submitExpense} loading={busy}>
-                <Plus className="h-4 w-4" /> {t("addExpense")}
-              </Button>
-            </div>
-
-            <div className="mt-3 overflow-hidden rounded-2xl border border-hair bg-white">
-              {metrics.expenseList.length === 0 ? (
-                <EmptyState
-                  icon={<Wallet className="h-7 w-7" />}
-                  title={t("noExpenses")}
-                />
-              ) : (
-                metrics.expenseList.map((e, i) => (
-                  <div
-                    key={e.id}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5",
-                      i > 0 && "border-t border-hair",
-                    )}
-                  >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger">
-                      <Wallet className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-[13px] font-semibold text-ink">{e.category}</p>
-                      <p className="truncate text-[11px] text-muted">
-                        {formatDate(e.expense_date)}
-                        {e.note ? ` · ${e.note}` : ""}
-                      </p>
-                      {e.profit_before != null && e.profit_after != null && (
-                        <p className="truncate text-[10px] text-muted tnum">
-                          {t("profitBefore")} {money(e.profit_before)} → {t("profitAfter")}{" "}
-                          {money(e.profit_after)}
-                        </p>
-                      )}
-                    </div>
-                    <p className="shrink-0 text-[12.5px] font-bold text-danger tnum">
-                      {money(e.amount)}
-                    </p>
-                    <button
-                      onClick={() => setDeleteTarget(e)}
-                      className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger"
-                      aria-label={t("deleteExpense")}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </div>
+                <span className="flex items-center gap-1 text-[11.5px] font-semibold text-brand-dark">
+                  {t("viewAllExpenses")}
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            ) : (
+              <ExpenseList expenses={metrics.expenseList} />
+            )}
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+function ExpenseForm({
+  netProfit,
+  isDateInPeriod,
+}: {
+  netProfit: number;
+  isDateInPeriod?: (dateStr: string) => boolean;
+}) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [amount, setAmount] = useState("");
+  const [category, setCategory] = useState("");
+  const [note, setNote] = useState("");
+  const [date, setDate] = useState(todayKey());
+  const [busy, setBusy] = useState(false);
+
+  const previewAmount = Number(amount) || 0;
+  const expenseInPeriod = isDateInPeriod ? isDateInPeriod(date || todayKey()) : true;
+  const previewBefore = netProfit;
+  const previewAfter = round2(previewBefore - (expenseInPeriod ? previewAmount : 0));
+
+  async function submit() {
+    const value = Number(amount);
+    if (!value || value <= 0) {
+      push(t("required"), "error");
+      return;
+    }
+    setBusy(true);
+    await saveExpense({
+      amount: value,
+      category,
+      note,
+      date: date || undefined,
+      profitBefore: previewBefore,
+      profitAfter: previewAfter,
+    });
+    setBusy(false);
+    setAmount("");
+    setNote("");
+    setCategory("");
+    push(t("expenseSaved"));
+  }
+
+  return (
+    <div className="mt-2 space-y-2.5 rounded-2xl border border-hair bg-white p-3">
+      <div className="grid grid-cols-2 gap-2">
+        <Field label={t("expenseAmount")}>
+          <Input
+            value={amount}
+            onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))}
+            inputMode="decimal"
+            placeholder="0"
+          />
+        </Field>
+        <Field label={t("expenseDate")}>
+          <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </Field>
+      </div>
+      <Field label={t("expenseCategory")}>
+        <Input
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          placeholder={t("expenseCategoryPlaceholder")}
+        />
+      </Field>
+      <Field label={`${t("expenseNote")} (${t("optional")})`}>
+        <Input value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+
+      {previewAmount > 0 && (
+        <div className="rounded-xl border border-hair bg-band px-3 py-2.5">
+          <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
+            {t("expensePreviewTitle")}
+          </p>
+          <div className="mt-1.5 flex items-center justify-between text-[12.5px]">
+            <span className="text-muted">{t("profitBefore")}</span>
+            <span className="font-semibold text-ink tnum">{money(previewBefore)}</span>
+          </div>
+          <div className="mt-1 flex items-center justify-between text-[12.5px]">
+            <span className="text-muted">{t("profitAfter")}</span>
+            <span
+              className={cn(
+                "font-bold tnum",
+                previewAfter >= 0 ? "text-brand-dark" : "text-danger",
+              )}
+            >
+              {money(previewAfter)}
+            </span>
+          </div>
+          {!expenseInPeriod && (
+            <p className="mt-1.5 text-[10.5px] leading-relaxed text-amber">
+              {t("expenseOutsidePeriod")}
+            </p>
+          )}
+        </div>
+      )}
+
+      <Button full onClick={submit} loading={busy}>
+        <Plus className="h-4 w-4" /> {t("addExpense")}
+      </Button>
+    </div>
+  );
+}
+
+function ExpenseList({ expenses }: { expenses: Expense[] }) {
+  const { t } = useApp();
+  const { push } = useToast();
+  const [deleteTarget, setDeleteTarget] = useState<Expense | null>(null);
+
+  return (
+    <>
+      <div className="mt-3 overflow-hidden rounded-2xl border border-hair bg-white">
+        {expenses.length === 0 ? (
+          <EmptyState icon={<Wallet className="h-7 w-7" />} title={t("noExpenses")} />
+        ) : (
+          expenses.map((e, i) => (
+            <div
+              key={e.id}
+              className={cn("flex items-center gap-3 px-3 py-2.5", i > 0 && "border-t border-hair")}
+            >
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger">
+                <Wallet className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-ink">{e.category}</p>
+                <p className="truncate text-[11px] text-muted">
+                  {formatDate(e.expense_date)}
+                  {e.note ? ` · ${e.note}` : ""}
+                </p>
+                {e.profit_before != null && e.profit_after != null && (
+                  <p className="truncate text-[10px] text-muted tnum">
+                    {t("profitBefore")} {money(e.profit_before)} → {t("profitAfter")}{" "}
+                    {money(e.profit_after)}
+                  </p>
+                )}
+              </div>
+              <p className="shrink-0 text-[12.5px] font-bold text-danger tnum">{money(e.amount)}</p>
+              <button
+                onClick={() => setDeleteTarget(e)}
+                className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#fef2f2] text-danger"
+                aria-label={t("deleteExpense")}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ))
+        )}
+      </div>
 
       <ConfirmDialog
         open={deleteTarget != null}
@@ -326,6 +377,44 @@ export default function ProfitScreen() {
           setDeleteTarget(null);
         }}
       />
+    </>
+  );
+}
+
+function AllExpensesPage({
+  expenses,
+  netProfit,
+  onBack,
+}: {
+  expenses: Expense[];
+  netProfit: number;
+  onBack: () => void;
+}) {
+  const { t } = useApp();
+  const total = expenses.reduce((s, e) => s + e.amount, 0);
+
+  return (
+    <div className="pb-6">
+      <div className="flex items-center gap-2 px-4 pt-3">
+        <button
+          onClick={onBack}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-hair bg-white"
+          aria-label={t("back")}
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="min-w-0">
+          <h2 className="text-[17px] font-bold text-ink">{t("allExpenses")}</h2>
+          <p className="text-[11.5px] text-muted tnum">
+            {expenses.length} {t("expensesLabel")} · {money(total)}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-3 px-4">
+        <ExpenseForm netProfit={netProfit} />
+        <ExpenseList expenses={expenses} />
+      </div>
     </div>
   );
 }
