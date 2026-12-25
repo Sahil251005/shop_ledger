@@ -596,9 +596,13 @@ function ProductSheet({
   const [busy, setBusy] = useState(false);
   const [hydratedFor, setHydratedFor] = useState<string | null>(null);
 
-  const key = open ? (product?.id ?? "new") : null;
   useEffect(() => {
-    if (!key || key === hydratedFor) return;
+    if (!open) {
+      setHydratedFor(null);
+      return;
+    }
+    const key = product?.id ?? "new";
+    if (key === hydratedFor) return;
     setHydratedFor(key);
     setName(product?.name ?? "");
     setImage(product?.image_url ?? null);
@@ -615,7 +619,7 @@ function ProductSheet({
           }))
         : [{ label: "", price: "", buying_price: "", stock: "" }],
     );
-  }, [key, hydratedFor, product]);
+  }, [open, hydratedFor, product]);
 
   async function onFile(file: File | undefined) {
     if (!file) return;
