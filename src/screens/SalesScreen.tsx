@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
-  Settings,
   ReceiptText,
   ChevronDown,
   Trash2,
@@ -273,7 +272,6 @@ function SalesTabs({ tab, onChange }: { tab: SalesTab; onChange: (tab: SalesTab)
   const items: Array<{ key: SalesTab; label: string; icon: React.ReactNode }> = [
     { key: "history", label: t("historyTab"), icon: <ReceiptText className="h-3.5 w-3.5" /> },
     { key: "profit", label: t("profitTab"), icon: <TrendingUp className="h-3.5 w-3.5" /> },
-    { key: "settings", label: t("settingsTab"), icon: <Settings className="h-3.5 w-3.5" /> },
   ];
   return (
     <div className="mx-4 mt-3 flex rounded-full bg-band p-0.5">

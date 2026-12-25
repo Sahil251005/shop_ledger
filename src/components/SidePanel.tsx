@@ -7,17 +7,26 @@ import {
   HelpCircle,
   LogOut,
   ReceiptText,
+  RefreshCw,
+  Settings,
   Store,
   Trash2,
   TrendingUp,
   Users,
-  X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { cn, initials } from "../lib/utils";
 import { ConfirmDialog, useToast } from "./ui";
 
-export type PanelDest = "bill" | "stock" | "customers" | "sales" | "profit" | "export" | "help";
+export type PanelDest =
+  | "bill"
+  | "stock"
+  | "customers"
+  | "sales"
+  | "profit"
+  | "settings"
+  | "export"
+  | "help";
 
 type Item = {
   key: PanelDest;
@@ -40,9 +49,11 @@ export function SidePanel({
   const { push } = useToast();
 
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
+    setAccountOpen(false);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
@@ -61,6 +72,7 @@ export function SidePanel({
           { key: "sales", icon: BarChart3, label: t("navSales") },
           { key: "profit", icon: TrendingUp, label: t("navProfit") },
           { key: "export", icon: Download, label: t("exportBills") },
+          { key: "settings", icon: Settings, label: t("shopSettings") },
           { key: "help", icon: HelpCircle, label: t("howToUse") },
         ]
       : [
@@ -79,30 +91,53 @@ export function SidePanel({
         className="absolute inset-0 bg-ink/30"
       />
       <aside className="animate-slide-in-left absolute inset-y-0 left-0 flex w-[300px] max-w-[84%] flex-col rounded-r-3xl bg-white pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)] shadow-xl">
-        <div className="flex items-start justify-between px-5 pb-4 pt-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-brand text-[15px] font-extrabold text-white">
+        <div className="px-4 pb-3 pt-4">
+          <button
+            onClick={() => setAccountOpen((v) => !v)}
+            aria-expanded={accountOpen}
+            className="flex w-full items-center gap-2.5 rounded-2xl p-1 text-left active:bg-band"
+          >
+            <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand text-[14px] font-extrabold text-white">
               {initials(name)}
             </div>
-            <div className="min-w-0">
-              <p className="truncate text-[14.5px] font-bold leading-tight text-ink">{name}</p>
-              <p className="truncate text-[11.5px] leading-tight text-muted">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13.5px] font-bold leading-tight text-ink">{name}</p>
+              <p className="truncate text-[10.5px] leading-tight text-muted">
                 {role === "owner" ? t("owner") : t("customer")}
               </p>
             </div>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-band text-muted active:bg-hair"
-          >
-            <X className="h-4 w-4" />
+            <ChevronRight
+              className={cn(
+                "h-4 w-4 shrink-0 text-muted transition",
+                accountOpen && "rotate-90",
+              )}
+            />
           </button>
+
+          {accountOpen && (
+            <div className="animate-fade-up mt-2 rounded-2xl bg-band p-3">
+              {session?.email && (
+                <p className="truncate text-[11px] text-muted">{session.email}</p>
+              )}
+              <button
+                onClick={() => {
+                  onClose();
+                  void signOut();
+                }}
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-full bg-white px-3 py-2 text-[12px] font-semibold text-ink active:bg-hair"
+              >
+                <RefreshCw className="h-3.5 w-3.5" /> {t("switchAccount")}
+              </button>
+              <p className="mt-2 text-center text-[10.5px] leading-relaxed text-muted">
+                {t("switchAccountDesc")}
+              </p>
+            </div>
+          )}
         </div>
 
-        <div className="mx-5 h-px bg-hair" />
+        <div className="mx-4 h-px bg-hair" />
 
-        <nav className="flex-1 overflow-y-auto px-3 py-4 no-scrollbar">
+        <nav className="flex-1 overflow-y-auto px-2.5 py-3 no-scrollbar">
           {items.map(({ key, icon: Icon, label }) => (
             <button
               key={key}
@@ -110,46 +145,43 @@ export function SidePanel({
                 onClose();
                 onNavigate(key);
               }}
-              className={cn(
-                "flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left active:bg-band",
-                key === "help" && "mt-2",
-              )}
+              className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-band"
             >
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-mint-soft text-brand-dark">
-                <Icon className="h-[18px] w-[18px]" />
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-mint-soft text-brand-dark">
+                <Icon className="h-4 w-4" />
               </span>
-              <span className="flex-1 text-[13.5px] font-semibold text-ink">{label}</span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
+              <span className="flex-1 text-[12.5px] font-semibold text-ink">{label}</span>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-muted" />
             </button>
           ))}
-        </nav>
 
-        <div className="border-t border-hair px-3 py-3">
+          <div className="my-2 h-px bg-hair" />
+
           <button
             onClick={() => {
               onClose();
               void signOut();
             }}
-            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] font-semibold text-ink active:bg-band"
+            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-band"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-band text-muted">
-              <LogOut className="h-[18px] w-[18px]" />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-band text-muted">
+              <LogOut className="h-4 w-4" />
             </span>
-            {t("signOut")}
+            <span className="flex-1 text-[12.5px] font-semibold text-ink">{t("signOut")}</span>
           </button>
           <button
             onClick={() => setDeleteConfirmOpen(true)}
-            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
+            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2.5 text-left active:bg-[#fef2f2]"
           >
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fef2f2] text-danger">
-              <Trash2 className="h-[18px] w-[18px]" />
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#fef2f2] text-danger">
+              <Trash2 className="h-4 w-4" />
             </span>
-            {t("deleteAccount")}
+            <span className="flex-1 text-[12.5px] font-semibold text-danger">{t("deleteAccount")}</span>
           </button>
-        </div>
+        </nav>
 
-        <div className="flex items-center gap-2 border-t border-hair px-5 py-3 text-[11px] text-muted">
-          <Store className="h-3.5 w-3.5" />
+        <div className="flex items-center gap-2 border-t border-hair px-4 py-2.5 text-[10px] text-muted">
+          <Store className="h-3 w-3" />
           {t("appName")}
         </div>
 

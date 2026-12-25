@@ -95,6 +95,11 @@ function Shell() {
       setSalesTab("profit");
       return;
     }
+    if (dest === "settings") {
+      setTab("sales");
+      setSalesTab("settings");
+      return;
+    }
     setTab(dest);
     if (dest === "sales") setSalesTab("history");
   }
