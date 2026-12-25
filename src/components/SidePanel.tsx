@@ -1,18 +1,21 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   BarChart3,
   Boxes,
   ChevronRight,
   Download,
   HelpCircle,
+  LogOut,
   ReceiptText,
   Store,
+  Trash2,
   TrendingUp,
   Users,
   X,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { cn, initials } from "../lib/utils";
+import { ConfirmDialog, useToast } from "./ui";
 
 export type PanelDest = "bill" | "stock" | "customers" | "sales" | "profit" | "export" | "help";
 
@@ -33,7 +36,10 @@ export function SidePanel({
   role: "owner" | "customer";
   onNavigate: (dest: PanelDest) => void;
 }) {
-  const { t, settings, session } = useApp();
+  const { t, settings, session, signOut, deleteAccount } = useApp();
+  const { push } = useToast();
+
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -118,10 +124,53 @@ export function SidePanel({
           ))}
         </nav>
 
-        <div className="flex items-center gap-2 border-t border-hair px-5 py-4 text-[11px] text-muted">
+        <div className="border-t border-hair px-3 py-3">
+          <button
+            onClick={() => {
+              onClose();
+              void signOut();
+            }}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] font-semibold text-ink active:bg-band"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-band text-muted">
+              <LogOut className="h-[18px] w-[18px]" />
+            </span>
+            {t("signOut")}
+          </button>
+          <button
+            onClick={() => setDeleteConfirmOpen(true)}
+            className="flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[13px] font-semibold text-danger active:bg-[#fef2f2]"
+          >
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[#fef2f2] text-danger">
+              <Trash2 className="h-[18px] w-[18px]" />
+            </span>
+            {t("deleteAccount")}
+          </button>
+        </div>
+
+        <div className="flex items-center gap-2 border-t border-hair px-5 py-3 text-[11px] text-muted">
           <Store className="h-3.5 w-3.5" />
           {t("appName")}
         </div>
+
+        <ConfirmDialog
+          open={deleteConfirmOpen}
+          title={t("deleteAccount")}
+          desc={t("deleteAccountDesc")}
+          confirmLabel={t("deleteAccountConfirm")}
+          cancelLabel={t("cancel")}
+          onCancel={() => setDeleteConfirmOpen(false)}
+          onConfirm={async () => {
+            setDeleteConfirmOpen(false);
+            onClose();
+            const res = await deleteAccount();
+            if (res.error) {
+              push(res.error, "error");
+            } else {
+              push(t("accountDeleted"));
+            }
+          }}
+        />
       </aside>
     </div>
   );
