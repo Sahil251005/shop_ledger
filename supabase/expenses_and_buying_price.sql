@@ -15,9 +15,17 @@ create table if not exists public.expenses (
   category        text not null default 'General',
   note            text,
   expense_date    date not null default current_date,
+  profit_before   numeric(12,2),
+  profit_after    numeric(12,2),
   client_sync_id  uuid not null unique,
   updated_at      timestamptz not null default now()
 );
+
+-- Upgrade an expenses table created before profit snapshots existed.
+alter table public.expenses
+  add column if not exists profit_before numeric(12,2);
+alter table public.expenses
+  add column if not exists profit_after numeric(12,2);
 
 create index if not exists idx_expenses_date on public.expenses(expense_date desc);
 

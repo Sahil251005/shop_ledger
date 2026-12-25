@@ -61,6 +61,8 @@ export interface Expense {
   category: string;
   note: string | null;
   expense_date: string;
+  profit_before: number | null;
+  profit_after: number | null;
   client_sync_id: string;
   updated_at: string;
 }

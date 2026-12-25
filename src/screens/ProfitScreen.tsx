@@ -79,6 +79,13 @@ export default function ProfitScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bills, expenses, costs, range, from, to]);
 
+  const previewAmount = Number(amount) || 0;
+  const expenseInRange = inRange(date || todayKey());
+  const previewBefore = metrics.net;
+  const previewAfter = round2(
+    previewBefore - (expenseInRange ? previewAmount : 0),
+  );
+
   async function submitExpense() {
     const value = Number(amount);
     if (!value || value <= 0) {
@@ -86,7 +93,14 @@ export default function ProfitScreen() {
       return;
     }
     setBusy(true);
-    await saveExpense({ amount: value, category, note, date: date || undefined });
+    await saveExpense({
+      amount: value,
+      category,
+      note,
+      date: date || undefined,
+      profitBefore: previewBefore,
+      profitAfter: previewAfter,
+    });
     setBusy(false);
     setAmount("");
     setNote("");
@@ -214,6 +228,35 @@ export default function ProfitScreen() {
               <Field label={`${t("expenseNote")} (${t("optional")})`}>
                 <Input value={note} onChange={(e) => setNote(e.target.value)} />
               </Field>
+
+              {previewAmount > 0 && (
+                <div className="rounded-xl border border-hair bg-band px-3 py-2.5">
+                  <p className="text-[10.5px] font-bold uppercase tracking-wider text-muted">
+                    {t("expensePreviewTitle")}
+                  </p>
+                  <div className="mt-1.5 flex items-center justify-between text-[12.5px]">
+                    <span className="text-muted">{t("profitBefore")}</span>
+                    <span className="font-semibold text-ink tnum">{money(previewBefore)}</span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between text-[12.5px]">
+                    <span className="text-muted">{t("profitAfter")}</span>
+                    <span
+                      className={cn(
+                        "font-bold tnum",
+                        previewAfter >= 0 ? "text-brand-dark" : "text-danger",
+                      )}
+                    >
+                      {money(previewAfter)}
+                    </span>
+                  </div>
+                  {!expenseInRange && (
+                    <p className="mt-1.5 text-[10.5px] leading-relaxed text-amber">
+                      {t("expenseOutsidePeriod")}
+                    </p>
+                  )}
+                </div>
+              )}
+
               <Button full onClick={submitExpense} loading={busy}>
                 <Plus className="h-4 w-4" /> {t("addExpense")}
               </Button>
@@ -243,6 +286,12 @@ export default function ProfitScreen() {
                         {formatDate(e.expense_date)}
                         {e.note ? ` · ${e.note}` : ""}
                       </p>
+                      {e.profit_before != null && e.profit_after != null && (
+                        <p className="truncate text-[10px] text-muted tnum">
+                          {t("profitBefore")} {money(e.profit_before)} → {t("profitAfter")}{" "}
+                          {money(e.profit_after)}
+                        </p>
+                      )}
                     </div>
                     <p className="shrink-0 text-[12.5px] font-bold text-danger tnum">
                       {money(e.amount)}

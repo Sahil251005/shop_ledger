@@ -183,6 +183,8 @@ create table if not exists public.expenses (
   category        text not null default 'General',
   note            text,
   expense_date    date not null default current_date,
+  profit_before   numeric(12,2),
+  profit_after    numeric(12,2),
   client_sync_id  uuid not null unique,
   updated_at      timestamptz not null default now()
 );

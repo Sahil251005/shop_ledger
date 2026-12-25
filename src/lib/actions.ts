@@ -325,6 +325,8 @@ export async function saveExpense(input: {
   category: string;
   note: string;
   date?: string;
+  profitBefore?: number | null;
+  profitAfter?: number | null;
 }, existingId?: string): Promise<Expense> {
   const now = nowISO();
   const existing = existingId ? await db.expenses.get(existingId) : undefined;
@@ -335,6 +337,8 @@ export async function saveExpense(input: {
         category: input.category.trim() || "General",
         note: input.note.trim() || null,
         expense_date: input.date ?? existing.expense_date,
+        profit_before: input.profitBefore ?? existing.profit_before,
+        profit_after: input.profitAfter ?? existing.profit_after,
         updated_at: now,
       }
     : {
@@ -343,6 +347,8 @@ export async function saveExpense(input: {
         category: input.category.trim() || "General",
         note: input.note.trim() || null,
         expense_date: input.date ?? now.slice(0, 10),
+        profit_before: input.profitBefore ?? null,
+        profit_after: input.profitAfter ?? null,
         client_sync_id: uid(),
         updated_at: now,
       };

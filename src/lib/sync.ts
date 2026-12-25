@@ -293,7 +293,7 @@ const NUMERIC_FIELDS: Partial<Record<SyncTable, string[]>> = {
   bills: ["subtotal", "discount_amount", "total_amount", "paid_amount"],
   bill_items: ["qty", "unit_price", "line_total"],
   payment_history: ["amount"],
-  expenses: ["amount"],
+  expenses: ["amount", "profit_before", "profit_after"],
 };
 
 function normalizePulledRow(
