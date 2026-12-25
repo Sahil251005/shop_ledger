@@ -23,6 +23,7 @@ import {
 } from "../components/ui";
 
 type Range = "all" | "month" | "custom";
+type ProfitMode = "net" | "gross";
 
 export default function ProfitScreen() {
   const { t } = useApp();
@@ -31,6 +32,7 @@ export default function ProfitScreen() {
   const costs = useVariantCosts();
 
   const [range, setRange] = useState<Range>("month");
+  const [mode, setMode] = useState<ProfitMode>("net");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [view, setView] = useState<"profit" | "all" | "add">("profit");
@@ -102,19 +104,25 @@ export default function ProfitScreen() {
     );
   }
 
+  const headline = mode === "net" ? metrics.net : metrics.gross;
+
   return (
     <div className="pb-4">
       <div className="px-5 pt-4">
-        <p className="text-[12px] font-medium text-muted">{t("netProfit")}</p>
+        <p className="text-[12px] font-medium text-muted">
+          {mode === "net" ? t("netProfit") : t("grossProfit")}
+        </p>
         <p
           className={cn(
             "text-[26px] font-extrabold tracking-tight tnum",
-            metrics.net >= 0 ? "text-ink" : "text-danger",
+            headline >= 0 ? "text-ink" : "text-danger",
           )}
         >
-          {money(metrics.net)}
+          {money(headline)}
         </p>
-        <p className="mt-0.5 text-[11.5px] text-muted">{t("profitHint")}</p>
+        <p className="mt-0.5 text-[11.5px] text-muted">
+          {mode === "net" ? t("netHint") : t("profitHint")}
+        </p>
       </div>
 
       <div className="mt-3 flex gap-1.5 overflow-x-auto px-5 pb-1 no-scrollbar">
@@ -136,6 +144,26 @@ export default function ProfitScreen() {
             {label}
           </button>
         ))}
+        <span className="mx-0.5 h-5 w-px shrink-0 self-center bg-hair" />
+        <div className="flex shrink-0 items-center rounded-full border border-hair bg-surface p-0.5">
+          {(
+            [
+              ["net", t("netProfit")],
+              ["gross", t("grossProfit")],
+            ] as Array<[ProfitMode, string]>
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => setMode(key)}
+              className={cn(
+                "rounded-full px-2.5 py-1 text-[11px] font-semibold transition",
+                mode === key ? "bg-mint text-brand-dark" : "text-muted",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {range === "custom" && (
