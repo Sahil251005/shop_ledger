@@ -511,19 +511,13 @@ function SummaryStrip({
         {frequentList.map((item) => {
           const src = item.product?.image_url ?? null;
           const stock = item.variant.stock_qty;
-          const stockTone =
-            stock <= 0
-              ? "text-danger"
-              : stock < 10
-                ? "text-amber"
-                : "text-muted";
           return (
             <button
               key={item.variant.id}
               onClick={() => onAddFrequent(item.productId, item.variant.id)}
               className="flex flex-col overflow-hidden rounded-xl border border-hair bg-surface text-left active:bg-band"
             >
-              <div className="relative h-[72px] w-full bg-swatch">
+              <div className="relative aspect-square w-full bg-swatch">
                 {src ? (
                   <img
                     src={src}
@@ -532,7 +526,7 @@ function SummaryStrip({
                     loading="lazy"
                   />
                 ) : (
-                  <div className="grid h-full w-full place-items-center bg-mint text-[15px] font-bold text-brand-dark">
+                  <div className="grid h-full w-full place-items-center bg-mint text-[18px] font-bold text-brand-dark">
                     {item.productName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
@@ -546,7 +540,7 @@ function SummaryStrip({
                   </span>
                 ) : null}
               </div>
-              <div className="flex min-w-0 flex-1 flex-col px-2 py-1.5">
+              <div className="flex min-w-0 flex-col px-2 py-1.5">
                 <p className="truncate text-[11.5px] font-semibold leading-tight text-ink">
                   {item.productName}
                 </p>
@@ -558,9 +552,6 @@ function SummaryStrip({
                     {item.variant.label}
                   </span>
                 </div>
-                <p className={cn("text-[9.5px] font-semibold tnum", stockTone)}>
-                  {stock} {t("stockLeft")}
-                </p>
               </div>
             </button>
           );
