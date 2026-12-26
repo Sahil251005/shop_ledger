@@ -414,26 +414,14 @@ function VariantInfo({
   const extra = product.variants.length - list.length;
   return (
     <div className={cn("flex flex-wrap gap-1", className)}>
-      {list.map((v) => {
-        const zero = v.stock_qty <= 0;
-        const low = v.stock_qty > 0 && v.stock_qty < 10;
-        return (
-          <span
-            key={v.id}
-            className="inline-flex max-w-full items-center gap-1 rounded-md bg-band px-1.5 py-0.5 text-[10.5px] font-semibold"
-          >
-            <span className="truncate text-ink">{v.label}</span>
-            <span
-              className={cn(
-                "shrink-0 tnum",
-                zero ? "text-danger" : low ? "text-amber" : "text-muted",
-              )}
-            >
-              {v.stock_qty}
-            </span>
-          </span>
-        );
-      })}
+      {list.map((v) => (
+        <span
+          key={v.id}
+          className="inline-flex max-w-full items-center rounded-md bg-band px-1.5 py-0.5 text-[10.5px] font-semibold text-ink"
+        >
+          <span className="truncate">{v.label}</span>
+        </span>
+      ))}
       {extra > 0 && (
         <span className="self-center text-[10.5px] font-semibold text-muted">+{extra}</span>
       )}
