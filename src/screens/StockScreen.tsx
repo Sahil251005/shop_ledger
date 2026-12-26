@@ -9,7 +9,6 @@ import {
   Package,
   History,
   X,
-  AlertTriangle,
   Minus,
   PackagePlus,
   LayoutGrid,
@@ -384,57 +383,28 @@ function Thumb({ src, name }: { src: string | null; name: string }) {
       <img
         src={src}
         alt={name}
-        className="h-11 w-11 shrink-0 rounded-xl object-cover bg-band"
+        className="h-16 w-16 shrink-0 rounded-2xl object-cover bg-band"
         loading="lazy"
       />
     );
   }
   return (
-    <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-mint text-[12px] font-bold text-brand-dark">
+    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-mint text-[16px] font-bold text-brand-dark">
       {name.slice(0, 2).toUpperCase()}
     </div>
   );
 }
 
-function VariantRows({ product }: { product: ProductWithVariants }) {
-  return (
-    <div className="mt-2 flex flex-col gap-1.5">
-      {product.variants.map((v) => {
-        const zero = v.stock_qty <= 0;
-        const low = v.stock_qty > 0 && v.stock_qty < 10;
-        return (
-          <div
-            key={v.id}
-            className={cn(
-              "flex items-center justify-between gap-2.5 rounded-xl border px-2.5 py-1.5",
-              zero
-                ? "border-danger-line bg-danger-soft"
-                : low
-                  ? "border-warn-line bg-amber-soft"
-                  : "border-hair bg-swatch-soft",
-            )}
-          >
-            <div className="flex min-w-0 items-center gap-1.5">
-              {(zero || low) && (
-                <AlertTriangle
-                  className={cn("h-3 w-3 shrink-0", zero ? "text-danger" : "text-amber")}
-                />
-              )}
-              <span className="truncate text-[11.5px] font-semibold text-ink">{v.label}</span>
-            </div>
-            <span
-              className={cn(
-                "shrink-0 text-[13px] font-extrabold tnum",
-                zero ? "text-danger" : low ? "text-amber" : "text-ink",
-              )}
-            >
-              {v.stock_qty}
-            </span>
-          </div>
-        );
-      })}
-    </div>
-  );
+function stockToneFor(product: ProductWithVariants) {
+  const anyZero = product.variants.some((v) => v.stock_qty <= 0);
+  const anyLow = product.variants.some((v) => v.stock_qty > 0 && v.stock_qty < 10);
+  if (product.totalStock <= 0 || anyZero) {
+    return { box: "border-danger-line bg-danger-soft", text: "text-danger" };
+  }
+  if (anyLow) {
+    return { box: "border-warn-line bg-amber-soft", text: "text-amber" };
+  }
+  return { box: "border-hair bg-surface", text: "text-ink" };
 }
 
 function ProductCard({
@@ -447,14 +417,13 @@ function ProductCard({
   onStockEdit: () => void;
 }) {
   const { t } = useApp();
-  const anyZero = product.variants.some((v) => v.stock_qty <= 0);
-  const anyLow = product.variants.some((v) => v.stock_qty > 0 && v.stock_qty < 10);
+  const tone = stockToneFor(product);
   const priceFrom = product.variants.length
     ? Math.min(...product.variants.map((v) => v.price))
     : 0;
 
   return (
-    <div className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-surface">
+    <div className={cn("flex flex-col overflow-hidden rounded-2xl border", tone.box)}>
       <div className="relative aspect-square w-full bg-swatch">
         {product.image_url ? (
           <img
@@ -468,15 +437,6 @@ function ProductCard({
             {product.name.slice(0, 2).toUpperCase()}
           </div>
         )}
-        {anyZero ? (
-          <span className="absolute left-2 top-2 rounded-full bg-danger-soft px-2 py-0.5 text-[9.5px] font-bold text-danger">
-            {t("outOfStock")}
-          </span>
-        ) : anyLow ? (
-          <span className="absolute left-2 top-2 rounded-full bg-amber-soft px-2 py-0.5 text-[9.5px] font-bold text-amber">
-            {t("lowStock")}
-          </span>
-        ) : null}
         <div className="absolute right-1.5 top-1.5 flex flex-col gap-1">
           <button
             onClick={onStockEdit}
@@ -495,18 +455,22 @@ function ProductCard({
         </div>
       </div>
 
-      <div className="flex flex-1 flex-col px-2.5 py-2">
-        <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{product.name}</p>
-        {product.category && (
-          <p className="truncate text-[10px] font-medium text-muted">{product.category}</p>
-        )}
-        <p className="mt-0.5 text-[15px] font-extrabold tracking-tight text-ink tnum">
-          {money(priceFrom)}
-          {product.variants.length > 1 && (
-            <span className="ml-1 text-[10px] font-medium text-muted">+</span>
-          )}
+      <div className="flex flex-1 items-baseline justify-between gap-1.5 px-2.5 py-1.5">
+        <div className="min-w-0">
+          <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{product.name}</p>
+          <p className="mt-0.5 text-[13.5px] font-extrabold tracking-tight text-ink tnum">
+            {money(priceFrom)}
+            {product.variants.length > 1 && (
+              <span className="ml-1 text-[10px] font-medium text-muted">+</span>
+            )}
+          </p>
+        </div>
+        <p className={cn("shrink-0 text-right leading-none tnum", tone.text)}>
+          <span className="text-[17px] font-extrabold">{product.totalStock}</span>
+          <span className="ml-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-muted">
+            {t("stockLeft")}
+          </span>
         </p>
-        <VariantRows product={product} />
       </div>
     </div>
   );
@@ -524,23 +488,23 @@ function ProductRow({
   onStockEdit: () => void;
 }) {
   const { t } = useApp();
+  const tone = stockToneFor(product);
+  const priceFrom = product.variants.length
+    ? Math.min(...product.variants.map((v) => v.price))
+    : 0;
   return (
-    <div className={cn(!first && "border-t border-hair")}>
-      <div className="flex items-start gap-3 px-3 py-3">
+    <div className={cn(!first && "border-t", tone.box)}>
+      <div className="flex items-center gap-3 px-3 py-2.5">
         <Thumb src={product.image_url} name={product.name} />
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-2.5">
             <div className="min-w-0">
               <p className="truncate text-[13.5px] font-semibold text-ink">{product.name}</p>
               <p className="mt-0.5 text-[13px] font-extrabold tracking-tight text-ink tnum">
-                {money(
-                  product.variants.length
-                    ? Math.min(...product.variants.map((v) => v.price))
-                    : 0,
+                {money(priceFrom)}
+                {product.variants.length > 1 && (
+                  <span className="ml-1 text-[10px] font-medium text-muted">+</span>
                 )}
-              </p>
-              <p className="text-[11px] text-muted tnum">
-                {product.variants.length} {t("variants")} · {product.totalStock} {t("stockLeft")}
               </p>
             </div>
             <div className="flex shrink-0 gap-1">
@@ -560,7 +524,19 @@ function ProductRow({
               </button>
             </div>
           </div>
-          <VariantRows product={product} />
+          <div className="mt-1 flex items-baseline gap-1.5">
+            <span className={cn("text-[18px] font-extrabold leading-none tnum", tone.text)}>
+              {product.totalStock}
+            </span>
+            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+              {t("stockLeft")}
+            </span>
+            {product.variants.length > 1 && (
+              <span className="ml-auto truncate text-[10px] text-muted">
+                {product.variants.length} {t("variants")}
+              </span>
+            )}
+          </div>
         </div>
       </div>
     </div>
