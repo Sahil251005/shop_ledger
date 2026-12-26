@@ -2,14 +2,16 @@ import { useState } from "react";
 import { useApp } from "../context/AppContext";
 import { Button, Field, Input, useToast } from "./ui";
 import { Store, Mail, Lock, UserRound, Phone } from "lucide-react";
-import type { Role } from "../lib/types";
+import type { Role, StoreType } from "../lib/types";
 import { cn } from "../lib/utils";
+import { STORE_TYPE_LIST, storeTypeLabel } from "../lib/storeTypes";
 
 export default function AuthScreen() {
-  const { t, signIn, signUp } = useApp();
+  const { t, signIn, signUp, lang } = useApp();
   const { push } = useToast();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [role, setRole] = useState<Role>("owner");
+  const [storeType, setStoreType] = useState<StoreType>("grocery");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
@@ -31,7 +33,7 @@ export default function AuthScreen() {
     const res =
       mode === "signin"
         ? await signIn(email.trim(), password)
-        : await signUp(email.trim(), password, fullName.trim(), phone.trim(), role);
+        : await signUp(email.trim(), password, fullName.trim(), phone.trim(), role, storeType);
     setBusy(false);
     if (res.error) {
       setErr(res.error);
@@ -72,6 +74,28 @@ export default function AuthScreen() {
                 icon={<UserRound className="h-4 w-4" />}
               />
             </div>
+          )}
+
+          {mode === "signup" && role === "owner" && (
+            <Field label={t("storeType")}>
+              <div className="flex flex-wrap gap-1.5">
+                {STORE_TYPE_LIST.map((type) => (
+                  <button
+                    key={type}
+                    type="button"
+                    onClick={() => setStoreType(type)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-1.5 text-[11px] font-semibold",
+                      storeType === type
+                        ? "border-brand bg-mint text-brand-dark"
+                        : "border-hair bg-surface text-muted",
+                    )}
+                  >
+                    {storeTypeLabel(type, lang)}
+                  </button>
+                ))}
+              </div>
+            </Field>
           )}
 
           {mode === "signup" && (

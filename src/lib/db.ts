@@ -72,6 +72,22 @@ class ShopLedgerDB extends Dexie {
       sync_queue: "++id, table, client_sync_id, created_at",
       meta: "key",
     });
+    // v2 — multi-store support: product category + variant unit/barcode.
+    this.version(2).stores({
+      profiles: "id, role",
+      shop_settings: "id",
+      customers: "id, user_id, phone, name, client_sync_id",
+      products: "id, name, category, is_active, client_sync_id",
+      product_variants: "id, product_id, barcode, client_sync_id",
+      purchase_history: "id, product_id, variant_id, purchased_at, client_sync_id",
+      bills: "id, customer_id, bill_number, created_at, payment_status, client_sync_id",
+      bill_items: "id, bill_id, product_id, client_sync_id",
+      payment_history: "id, bill_id, customer_id, paid_at, client_sync_id",
+      customer_notes: "id, customer_id, client_sync_id",
+      expenses: "id, expense_date, client_sync_id",
+      sync_queue: "++id, table, client_sync_id, created_at",
+      meta: "key",
+    });
   }
 }
 

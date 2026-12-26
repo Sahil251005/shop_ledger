@@ -11,7 +11,7 @@ import { supabase } from "../lib/supabase";
 import { db, ensureBaseData, getMeta, setMeta, SHOP_SETTINGS_ID, clearLocalDatabase } from "../lib/db";
 import { syncManager, type SyncState } from "../lib/sync";
 import { mergeDuplicateCustomers } from "../lib/dedupe";
-import type { Lang, LocalSession, Profile, Role, ShopSettings, Theme } from "../lib/types";
+import type { Lang, LocalSession, Profile, Role, ShopSettings, StoreType, Theme } from "../lib/types";
 import { translate, type Dict } from "../lib/i18n";
 import { withTimeout } from "../lib/utils";
 
@@ -33,6 +33,7 @@ interface AppContextValue {
     fullName: string,
     phone: string,
     role: Role,
+    storeType: StoreType,
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<{ error: string | null }>;
@@ -355,6 +356,24 @@ export function AppProvider({ children }: { children: ReactNode }) {
     };
   }, [loadProfileFor]);
 
+  const applyStoreType = useCallback(async (userId: string, storeType: StoreType) => {
+    const current = await db.shop_settings.get(userId);
+    const next: ShopSettings = {
+      ...(current ?? DEFAULT_SETTINGS),
+      id: userId,
+      owner_id: userId,
+      store_type: storeType,
+      updated_at: new Date().toISOString(),
+    };
+    await db.shop_settings.put(next);
+    setSettings(next);
+    try {
+      await supabase.from("shop_settings").upsert(next);
+    } catch {
+      /* offline or column not migrated yet — keep local */
+    }
+  }, []);
+
   const signIn = useCallback(
     async (email: string, password: string) => {
       try {
@@ -380,14 +399,21 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const signUp = useCallback(
-    async (email: string, password: string, fullName: string, phone: string, role: Role) => {
+    async (
+      email: string,
+      password: string,
+      fullName: string,
+      phone: string,
+      role: Role,
+      storeType: StoreType = "general",
+    ) => {
       try {
         const { data, error } = await withTimeout(
           Promise.resolve(
             supabase.auth.signUp({
               email,
               password,
-              options: { data: { full_name: fullName, phone, role } },
+              options: { data: { full_name: fullName, phone, role, store_type: storeType } },
             }),
           ),
         );
@@ -482,12 +508,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
             }
           }
         }
+        if (data.user && role === "owner") {
+          await applyStoreType(data.user.id, storeType);
+        }
         return { error: null };
       } catch (e) {
         return { error: e instanceof Error ? e.message : "Network error" };
       }
     },
-    [loadProfileFor, t],
+    [loadProfileFor, applyStoreType, t],
   );
 
   const signOut = useCallback(async () => {

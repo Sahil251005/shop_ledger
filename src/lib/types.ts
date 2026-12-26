@@ -3,6 +3,16 @@ export type Lang = "en" | "mr";
 export type Theme = "light" | "dark";
 export type PaymentStatus = "paid" | "unpaid" | "partial";
 export type PaymentMode = "cash" | "upi" | "card" | "other";
+export type StoreType =
+  | "general"
+  | "grocery"
+  | "clothing"
+  | "electronics"
+  | "pharmacy"
+  | "salon"
+  | "restaurant"
+  | "hardware"
+  | "stationery";
 
 export interface Profile {
   id: string;
@@ -20,6 +30,7 @@ export interface ShopSettings {
   phone: string;
   bill_prefix: string;
   default_lang: Lang;
+  store_type?: StoreType;
   updated_at: string;
 }
 
@@ -37,6 +48,7 @@ export interface Customer {
 export interface Product {
   id: string;
   name: string;
+  category?: string;
   image_url: string | null;
   usage_instructions: string | null;
   is_active: boolean;
@@ -49,6 +61,8 @@ export interface ProductVariant {
   id: string;
   product_id: string;
   label: string;
+  unit?: string;
+  barcode?: string | null;
   price: number;
   buying_price: number;
   stock_qty: number;

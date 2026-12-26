@@ -32,10 +32,13 @@ import {
 } from "../components/ui";
 import { addPurchase, deleteProduct, saveProduct, setVariantStock } from "../lib/actions";
 import { compressImage } from "../lib/image";
+import { presetFor } from "../lib/storeTypes";
 
 interface VariantDraft {
   id?: string;
   label: string;
+  unit: string;
+  barcode: string;
   price: string;
   buying_price: string;
   stock: string;
@@ -65,7 +68,12 @@ export default function StockScreen() {
     return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.variants.some((v) => v.label.toLowerCase().includes(q)),
+        (p.category ?? "").toLowerCase().includes(q) ||
+        p.variants.some(
+          (v) =>
+            v.label.toLowerCase().includes(q) ||
+            (v.barcode ?? "").toLowerCase().includes(q),
+        ),
     );
   }, [products, query]);
 
@@ -489,6 +497,9 @@ function ProductCard({
 
       <div className="flex flex-1 flex-col px-2.5 py-2">
         <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{product.name}</p>
+        {product.category && (
+          <p className="truncate text-[10px] font-medium text-muted">{product.category}</p>
+        )}
         <p className="mt-0.5 text-[15px] font-extrabold tracking-tight text-ink tnum">
           {money(priceFrom)}
           {product.variants.length > 1 && (
@@ -583,12 +594,14 @@ function ProductSheet({
   product: ProductWithVariants | null;
   onDelete: (p: ProductWithVariants) => void;
 }) {
-  const { t } = useApp();
+  const { t, settings } = useApp();
   const { push } = useToast();
   const cameraRef = useRef<HTMLInputElement>(null);
   const galleryRef = useRef<HTMLInputElement>(null);
+  const preset = presetFor(settings.store_type);
 
   const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
   const [image, setImage] = useState<string | null>(null);
   const [usage, setUsage] = useState("");
   const [active, setActive] = useState(true);
@@ -605,6 +618,7 @@ function ProductSheet({
     if (key === hydratedFor) return;
     setHydratedFor(key);
     setName(product?.name ?? "");
+    setCategory(product?.category ?? preset.categories[0] ?? "General");
     setImage(product?.image_url ?? null);
     setUsage(product?.usage_instructions ?? "");
     setActive(product?.is_active ?? true);
@@ -613,11 +627,22 @@ function ProductSheet({
         ? product.variants.map((v) => ({
             id: v.id,
             label: v.label,
+            unit: v.unit ?? preset.defaultUnit,
+            barcode: v.barcode ?? "",
             price: String(v.price),
             buying_price: String(v.buying_price ?? 0),
             stock: String(v.stock_qty),
           }))
-        : [{ label: "", price: "", buying_price: "", stock: "" }],
+        : [
+            {
+              label: "",
+              unit: preset.defaultUnit,
+              barcode: "",
+              price: "",
+              buying_price: "",
+              stock: "",
+            },
+          ],
     );
   }, [open, hydratedFor, product]);
 
@@ -636,7 +661,17 @@ function ProductSheet({
   }
 
   function addVariantRow() {
-    setVariants((prev) => [...prev, { label: "", price: "", buying_price: "", stock: "" }]);
+    setVariants((prev) => [
+      ...prev,
+      {
+        label: "",
+        unit: prev[0]?.unit ?? preset.defaultUnit,
+        barcode: "",
+        price: "",
+        buying_price: "",
+        stock: "",
+      },
+    ]);
   }
 
   function updateVariant(idx: number, patch: Partial<VariantDraft>) {
@@ -657,12 +692,15 @@ function ProductSheet({
     await saveProduct(
       {
         name: name.trim(),
+        category: category.trim() || preset.categories[0] || "General",
         image_url: image,
         usage_instructions: usage.trim(),
         is_active: active,
         variants: cleanVariants.map((v) => ({
           id: v.id,
           label: v.label.trim(),
+          unit: v.unit || preset.defaultUnit,
+          barcode: v.barcode.trim() || null,
           price: Number(v.price) || 0,
           buying_price: Number(v.buying_price) || 0,
           stock_qty: Number(v.stock) || 0,
@@ -752,6 +790,33 @@ function ProductSheet({
           <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Sunflower Oil" />
         </Field>
 
+        <div>
+          <Field label={t("category")}>
+            <Input
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              placeholder={t("categoryPlaceholder")}
+            />
+          </Field>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {preset.categories.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => setCategory(c)}
+                className={cn(
+                  "rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                  category.trim().toLowerCase() === c.toLowerCase()
+                    ? "border-brand bg-mint text-brand-dark"
+                    : "border-hair bg-surface text-muted",
+                )}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <Field label={`${t("usageInstructions")} (${t("optional")})`}>
           <Textarea
             value={usage}
@@ -785,6 +850,25 @@ function ProductSheet({
                       <Minus className="h-3.5 w-3.5" />
                     </button>
                   )}
+                </div>
+                <div className="mt-2 grid grid-cols-2 gap-2.5">
+                  <select
+                    value={v.unit}
+                    onChange={(e) => updateVariant(idx, { unit: e.target.value })}
+                    className="h-9 w-full rounded-xl border border-hair bg-surface px-3 text-[13px] text-ink outline-none"
+                  >
+                    {preset.units.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                  <Input
+                    value={v.barcode}
+                    onChange={(e) => updateVariant(idx, { barcode: e.target.value })}
+                    placeholder={t("barcode")}
+                    className="h-9 text-[13px]"
+                  />
                 </div>
                 <div className="mt-2 grid grid-cols-3 gap-2.5">
                   <div className="relative">

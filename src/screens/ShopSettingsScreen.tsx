@@ -4,6 +4,8 @@ import { useApp } from "../context/AppContext";
 import { isValidUpiId } from "../lib/receipt";
 import { cn } from "../lib/utils";
 import { Button, Field, Input, Select, useToast } from "../components/ui";
+import { STORE_TYPE_LIST, storeTypeLabel } from "../lib/storeTypes";
+import type { StoreType } from "../lib/types";
 
 export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
   const { t, settings, saveSettings, lang, setLang } = useApp();
@@ -13,6 +15,7 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
   const [phone, setPhone] = useState(settings.phone);
   const [prefix, setPrefix] = useState(settings.bill_prefix);
   const [defaultLang, setDefaultLang] = useState(settings.default_lang);
+  const [storeType, setStoreType] = useState<StoreType>(settings.store_type ?? "general");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -21,7 +24,8 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
     setPhone(settings.phone);
     setPrefix(settings.bill_prefix);
     setDefaultLang(settings.default_lang);
-  }, [settings.shop_name, settings.upi_id, settings.phone, settings.bill_prefix, settings.default_lang]);
+    setStoreType(settings.store_type ?? "general");
+  }, [settings.shop_name, settings.upi_id, settings.phone, settings.bill_prefix, settings.default_lang, settings.store_type]);
 
   async function save() {
     const trimmedUpi = upiId.trim();
@@ -36,6 +40,7 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
       phone: phone.trim(),
       bill_prefix: prefix.trim() || settings.bill_prefix,
       default_lang: defaultLang,
+      store_type: storeType,
     });
     setBusy(false);
     push(t("settingsSaved"));
@@ -104,6 +109,35 @@ export default function ShopSettingsScreen({ onBack }: { onBack: () => void }) {
                 </Select>
               </Field>
             </div>
+          </div>
+        </div>
+
+        <div className="rounded-2xl border border-hair bg-surface p-4">
+          <div className="mb-3 flex items-center gap-2.5">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-mint text-brand-dark">
+              <Store className="h-4 w-4" />
+            </span>
+            <div>
+              <p className="text-[13px] font-semibold text-ink">{t("storeType")}</p>
+              <p className="text-[11px] text-muted">{t("storeTypeHint")}</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {STORE_TYPE_LIST.map((type) => (
+              <button
+                key={type}
+                type="button"
+                onClick={() => setStoreType(type)}
+                className={cn(
+                  "rounded-full border px-3 py-1.5 text-[11.5px] font-semibold",
+                  storeType === type
+                    ? "border-brand bg-mint text-brand-dark"
+                    : "border-hair bg-surface text-muted",
+                )}
+              >
+                {storeTypeLabel(type, lang)}
+              </button>
+            ))}
           </div>
         </div>
 

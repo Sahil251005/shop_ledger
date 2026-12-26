@@ -197,12 +197,15 @@ export async function saveCustomer(
 
 export interface ProductInput {
   name: string;
+  category: string;
   image_url: string | null;
   usage_instructions: string;
   is_active: boolean;
     variants: Array<{
       id?: string;
       label: string;
+      unit: string;
+      barcode?: string | null;
       price: number;
       buying_price: number;
       stock_qty: number;
@@ -219,6 +222,7 @@ export async function saveProduct(
     ? {
         ...existing,
         name: input.name,
+        category: input.category.trim() || "General",
         image_url: input.image_url,
         usage_instructions: input.usage_instructions || null,
         is_active: input.is_active,
@@ -227,6 +231,7 @@ export async function saveProduct(
     : {
         id: uid(),
         name: input.name,
+        category: input.category.trim() || "General",
         image_url: input.image_url,
         usage_instructions: input.usage_instructions || null,
         is_active: input.is_active,
@@ -239,6 +244,8 @@ export async function saveProduct(
     id: v.id ?? uid(),
     product_id: product.id,
     label: v.label,
+    unit: v.unit || "pcs",
+    barcode: v.barcode?.trim() || null,
     price: round2(v.price),
     buying_price: round2(v.buying_price),
     stock_qty: Math.max(0, Math.round(v.stock_qty)),

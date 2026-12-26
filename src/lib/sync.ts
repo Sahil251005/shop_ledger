@@ -130,9 +130,21 @@ class SyncManager {
           let payload =
             table === "products" ? await this.uploadProductImage(item) : { ...item.payload };
           payload = stripUndefined(payload);
-          const { error } = await supabase
+          let { error } = await supabase
             .from(table)
             .upsert(payload, { onConflict: "client_sync_id" });
+          // If the server hasn't been migrated for multi-store columns yet,
+          // retry without the new fields instead of jamming the queue.
+          if (error && /column/i.test(error.message) && /does not exist/i.test(error.message)) {
+            const fallback = { ...payload };
+            delete fallback.category;
+            delete fallback.unit;
+            delete fallback.barcode;
+            delete fallback.store_type;
+            ({ error } = await supabase
+              .from(table)
+              .upsert(fallback, { onConflict: "client_sync_id" }));
+          }
           if (error) {
             console.warn(`sync error ${table}:`, error.message, payload);
             if (isNetworkError(error.message)) {

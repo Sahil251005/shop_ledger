@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Search,
   Plus,
@@ -11,6 +11,7 @@ import {
   QrCode,
   IndianRupee,
   AlertTriangle,
+  ScanBarcode,
 } from "lucide-react";
 import { useApp } from "../context/AppContext";
 import { useCustomers, useProducts, type ProductWithVariants } from "../lib/hooks";
@@ -42,6 +43,7 @@ export default function BillScreen() {
   const [qrAmount, setQrAmount] = useState(0);
   const [qrItems, setQrItems] = useState<Array<{ name: string; label?: string; qty: number }>>([]);
   const [qrPhone, setQrPhone] = useState<string | null>(null);
+  const [scanOpen, setScanOpen] = useState(false);
 
   const selectedCustomer = useMemo(
     () => customers?.find((c) => c.id === customerId) ?? null,
@@ -63,9 +65,28 @@ export default function BillScreen() {
     return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
-        p.variants.some((v) => v.label.toLowerCase().includes(q)),
+        (p.category ?? "").toLowerCase().includes(q) ||
+        p.variants.some(
+          (v) =>
+            v.label.toLowerCase().includes(q) ||
+            (v.barcode ?? "").toLowerCase().includes(q),
+        ),
     );
   }, [products, query]);
+
+  function addByBarcode(code: string) {
+    const trimmed = code.trim();
+    if (!trimmed) return;
+    for (const p of products ?? []) {
+      const v = p.variants.find((x) => (x.barcode ?? "") === trimmed);
+      if (v) {
+        addLine(p, v);
+        setScanOpen(false);
+        return;
+      }
+    }
+    push(t("barcodeNotFound"), "error");
+  }
 
   function addLine(product: ProductWithVariants, variant: ProductVariant) {
     setLines((prev) => {
@@ -136,7 +157,7 @@ export default function BillScreen() {
       />
 
       <div className="px-5 pt-4">
-        <SearchBar query={query} setQuery={setQuery} />
+        <SearchBar query={query} setQuery={setQuery} onScan={() => setScanOpen(true)} />
       </div>
 
       {query.trim() !== "" && (
@@ -412,6 +433,22 @@ export default function BillScreen() {
         </div>
       )}
 
+      {lines.length > 0 && (
+        <div className="fixed inset-x-0 bottom-[calc(74px+env(safe-area-inset-bottom))] z-20 mx-auto w-full max-w-[430px] px-4">
+          <div className="flex items-center gap-3 rounded-2xl border border-hair bg-surface/95 px-3.5 py-2.5 shadow-lg backdrop-blur">
+            <div className="min-w-0 flex-1">
+              <p className="text-[10.5px] font-medium text-muted">
+                {lines.reduce((s, l) => s + l.qty, 0)} {t("items")}
+              </p>
+              <p className="text-[16px] font-extrabold leading-tight text-ink tnum">{money(total)}</p>
+            </div>
+            <Button size="sm" onClick={handleSave}>
+              <CheckCircle2 className="h-4 w-4" /> {t("saveBill")}
+            </Button>
+          </div>
+        </div>
+      )}
+
       <CustomerSheet
         open={customerSheet}
         onClose={() => setCustomerSheet(false)}
@@ -436,6 +473,12 @@ export default function BillScreen() {
         onDone={() => setSavedBillId(null)}
       />
 
+      <BarcodeScanner
+        open={scanOpen}
+        onClose={() => setScanOpen(false)}
+        onDetected={addByBarcode}
+      />
+
       <UpiQrModal
         open={qrOpen}
         onClose={() => setQrOpen(false)}
@@ -445,6 +488,7 @@ export default function BillScreen() {
       />
 
       <div className="h-2" />
+      {lines.length > 0 && <div className="h-16" />}
     </div>
   );
 }
@@ -459,11 +503,11 @@ function SummaryStrip({
   if (!frequentList || frequentList.length === 0) return null;
 
   return (
-    <div className="px-5 pt-4">
-      <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">
+    <div className="px-5 pt-3">
+      <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted">
         {t("frequentItems")}
       </p>
-      <div className="grid grid-cols-3 gap-2.5">
+      <div className="grid grid-cols-3 gap-2">
         {frequentList.map((item) => {
           const src = item.product?.image_url ?? null;
           const stock = item.variant.stock_qty;
@@ -477,9 +521,9 @@ function SummaryStrip({
             <button
               key={item.variant.id}
               onClick={() => onAddFrequent(item.productId, item.variant.id)}
-              className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-surface text-left active:bg-band"
+              className="flex flex-col overflow-hidden rounded-xl border border-hair bg-surface text-left active:bg-band"
             >
-              <div className="relative aspect-square w-full bg-swatch">
+              <div className="relative h-[72px] w-full bg-swatch">
                 {src ? (
                   <img
                     src={src}
@@ -488,31 +532,33 @@ function SummaryStrip({
                     loading="lazy"
                   />
                 ) : (
-                  <div className="grid h-full w-full place-items-center bg-mint text-[16px] font-bold text-brand-dark">
+                  <div className="grid h-full w-full place-items-center bg-mint text-[15px] font-bold text-brand-dark">
                     {item.productName.slice(0, 2).toUpperCase()}
                   </div>
                 )}
                 {stock <= 0 ? (
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-danger-soft px-1.5 py-0.5 text-[9px] font-bold text-danger">
+                  <span className="absolute left-1 top-1 rounded-full bg-danger-soft px-1.5 py-0.5 text-[8.5px] font-bold text-danger">
                     {t("outOfStock")}
                   </span>
                 ) : stock < 10 ? (
-                  <span className="absolute left-1.5 top-1.5 rounded-full bg-amber-soft px-1.5 py-0.5 text-[9px] font-bold text-amber">
+                  <span className="absolute left-1 top-1 rounded-full bg-amber-soft px-1.5 py-0.5 text-[8.5px] font-bold text-amber">
                     {t("lowStock")}
                   </span>
                 ) : null}
               </div>
-              <div className="flex flex-1 flex-col gap-0.5 px-2 py-2">
-                <p className="truncate text-[12px] font-semibold leading-tight text-ink">
+              <div className="flex min-w-0 flex-1 flex-col px-2 py-1.5">
+                <p className="truncate text-[11.5px] font-semibold leading-tight text-ink">
                   {item.productName}
                 </p>
-                <span className="w-fit rounded-full bg-band px-1.5 py-0.5 text-[10px] font-medium text-muted">
-                  {item.variant.label}
-                </span>
-                <p className="mt-0.5 text-[14px] font-extrabold tracking-tight text-ink tnum">
-                  {money(item.variant.price)}
-                </p>
-                <p className={cn("text-[10.5px] font-semibold tnum", stockTone)}>
+                <div className="mt-0.5 flex items-baseline justify-between gap-1">
+                  <span className="text-[12.5px] font-extrabold tracking-tight text-ink tnum">
+                    {money(item.variant.price)}
+                  </span>
+                  <span className="truncate text-[9.5px] font-medium text-muted">
+                    {item.variant.label}
+                  </span>
+                </div>
+                <p className={cn("text-[9.5px] font-semibold tnum", stockTone)}>
                   {stock} {t("stockLeft")}
                 </p>
               </div>
@@ -524,7 +570,15 @@ function SummaryStrip({
   );
 }
 
-function SearchBar({ query, setQuery }: { query: string; setQuery: (v: string) => void }) {
+function SearchBar({
+  query,
+  setQuery,
+  onScan,
+}: {
+  query: string;
+  setQuery: (v: string) => void;
+  onScan: () => void;
+}) {
   const { t } = useApp();
   return (
     <div className="relative">
@@ -533,9 +587,119 @@ function SearchBar({ query, setQuery }: { query: string; setQuery: (v: string) =
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={t("searchProducts")}
-        className="h-11 w-full rounded-full border border-hair bg-surface pl-10 pr-4 text-[14px] text-ink placeholder:text-muted/70 focus:border-brand/40"
+        className="h-11 w-full rounded-full border border-hair bg-surface pl-10 pr-12 text-[14px] text-ink placeholder:text-muted/70 focus:border-brand/40"
       />
+      <button
+        type="button"
+        onClick={onScan}
+        aria-label={t("scanBarcode")}
+        className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-mint text-brand-dark active:bg-mint-active"
+      >
+        <ScanBarcode className="h-4 w-4" />
+      </button>
     </div>
+  );
+}
+
+function BarcodeScanner({
+  open,
+  onClose,
+  onDetected,
+}: {
+  open: boolean;
+  onClose: () => void;
+  onDetected: (code: string) => void;
+}) {
+  const { t } = useApp();
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const detectedRef = useRef(onDetected);
+  detectedRef.current = onDetected;
+  const [manual, setManual] = useState("");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    setError(null);
+    let cancelled = false;
+    let stream: MediaStream | null = null;
+    let raf = 0;
+    type DetectorCtor = new (opts?: unknown) => {
+      detect: (v: HTMLVideoElement) => Promise<Array<{ rawValue: string }>>;
+    };
+    const Detector = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+
+    async function start() {
+      if (!Detector || !navigator.mediaDevices?.getUserMedia) {
+        setError(t("scannerUnsupported"));
+        return;
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false,
+        });
+        if (cancelled) return;
+        const video = videoRef.current;
+        if (!video) return;
+        video.srcObject = stream;
+        await video.play();
+        const detector = new Detector({
+          formats: ["ean_13", "ean_8", "upc_a", "upc_e", "code_128", "code_39", "itf", "qr_code"],
+        });
+        const tick = async () => {
+          if (cancelled || !videoRef.current) return;
+          try {
+            const codes = await detector.detect(videoRef.current);
+            if (codes.length) {
+              detectedRef.current(codes[0].rawValue);
+              stream?.getTracks().forEach((tr) => tr.stop());
+              return;
+            }
+          } catch {
+            /* ignore a bad frame and keep scanning */
+          }
+          raf = requestAnimationFrame(() => void tick());
+        };
+        raf = requestAnimationFrame(() => void tick());
+      } catch {
+        setError(t("scannerUnsupported"));
+      }
+    }
+    void start();
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(raf);
+      stream?.getTracks().forEach((tr) => tr.stop());
+    };
+  }, [open, t]);
+
+  return (
+    <Sheet open={open} onClose={onClose} title={t("scanBarcode")}>
+      <div className="space-y-3">
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-2xl bg-scrim">
+          <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+          <div className="pointer-events-none absolute inset-8 rounded-xl border-2 border-white/70" />
+        </div>
+        {error && <p className="text-center text-[12px] text-muted">{error}</p>}
+        <p className="text-center text-[11.5px] text-muted">{t("barcodePlaceholder")}</p>
+        <div className="flex gap-2">
+          <Input
+            value={manual}
+            onChange={(e) => setManual(e.target.value)}
+            inputMode="numeric"
+            placeholder={t("barcodePlaceholder")}
+          />
+          <Button
+            onClick={() => {
+              onDetected(manual);
+              setManual("");
+            }}
+          >
+            <Plus className="h-4 w-4" /> {t("add")}
+          </Button>
+        </div>
+      </div>
+    </Sheet>
   );
 }
 
