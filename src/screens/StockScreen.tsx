@@ -383,28 +383,56 @@ function Thumb({ src, name }: { src: string | null; name: string }) {
       <img
         src={src}
         alt={name}
-        className="h-16 w-16 shrink-0 rounded-2xl object-cover bg-band"
+        className="h-14 w-14 shrink-0 rounded-2xl object-cover bg-band"
         loading="lazy"
       />
     );
   }
   return (
-    <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-mint text-[16px] font-bold text-brand-dark">
+    <div className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-mint text-[14px] font-bold text-brand-dark">
       {name.slice(0, 2).toUpperCase()}
     </div>
   );
 }
 
-function stockToneFor(product: ProductWithVariants) {
+function stockTextTone(product: ProductWithVariants) {
   const anyZero = product.variants.some((v) => v.stock_qty <= 0);
   const anyLow = product.variants.some((v) => v.stock_qty > 0 && v.stock_qty < 10);
-  if (product.totalStock <= 0 || anyZero) {
-    return { box: "border-danger-line bg-danger-soft", text: "text-danger" };
-  }
-  if (anyLow) {
-    return { box: "border-warn-line bg-amber-soft", text: "text-amber" };
-  }
-  return { box: "border-hair bg-surface", text: "text-ink" };
+  if (product.totalStock <= 0 || anyZero) return "text-danger";
+  if (anyLow) return "text-amber";
+  return "text-ink";
+}
+
+function VariantInfo({ product }: { product: ProductWithVariants }) {
+  const list = product.variants.slice(0, 4);
+  const extra = product.variants.length - list.length;
+  return (
+    <div className="mt-1 flex flex-wrap gap-1">
+      {list.map((v) => {
+        const zero = v.stock_qty <= 0;
+        const low = v.stock_qty > 0 && v.stock_qty < 10;
+        return (
+          <span
+            key={v.id}
+            className="inline-flex max-w-full items-center gap-1 rounded-md bg-band px-1.5 py-0.5 text-[10px] font-semibold"
+          >
+            <span className="truncate text-ink">{v.label}</span>
+            <span
+              className={cn(
+                "shrink-0 tnum",
+                zero ? "text-danger" : low ? "text-amber" : "text-muted",
+              )}
+            >
+              {v.stock_qty}
+            </span>
+          </span>
+        );
+      })}
+      {extra > 0 && (
+        <span className="self-center text-[10px] font-semibold text-muted">+{extra}</span>
+      )}
+    </div>
+  );
 }
 
 function ProductCard({
@@ -417,13 +445,13 @@ function ProductCard({
   onStockEdit: () => void;
 }) {
   const { t } = useApp();
-  const tone = stockToneFor(product);
+  const tone = stockTextTone(product);
   const priceFrom = product.variants.length
     ? Math.min(...product.variants.map((v) => v.price))
     : 0;
 
   return (
-    <div className={cn("flex flex-col overflow-hidden rounded-2xl border", tone.box)}>
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-hair bg-surface">
       <div className="relative aspect-square w-full bg-swatch">
         {product.image_url ? (
           <img
@@ -455,22 +483,25 @@ function ProductCard({
         </div>
       </div>
 
-      <div className="flex flex-1 items-baseline justify-between gap-1.5 px-2.5 py-1.5">
-        <div className="min-w-0">
-          <p className="truncate text-[12.5px] font-semibold leading-tight text-ink">{product.name}</p>
-          <p className="mt-0.5 text-[13.5px] font-extrabold tracking-tight text-ink tnum">
-            {money(priceFrom)}
-            {product.variants.length > 1 && (
-              <span className="ml-1 text-[10px] font-medium text-muted">+</span>
-            )}
+      <div className="flex flex-1 flex-col px-2 py-1.5">
+        <div className="flex items-start justify-between gap-1.5">
+          <p className="min-w-0 flex-1 truncate text-[12px] font-semibold leading-tight text-ink">
+            {product.name}
+          </p>
+          <p className={cn("shrink-0 leading-none tnum", tone)}>
+            <span className="text-[15px] font-extrabold">{product.totalStock}</span>
+            <span className="ml-0.5 text-[9px] font-semibold uppercase tracking-wide text-muted">
+              {t("stockLeft")}
+            </span>
           </p>
         </div>
-        <p className={cn("shrink-0 text-right leading-none tnum", tone.text)}>
-          <span className="text-[17px] font-extrabold">{product.totalStock}</span>
-          <span className="ml-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-muted">
-            {t("stockLeft")}
-          </span>
+        <p className="mt-0.5 text-[13px] font-extrabold tracking-tight text-ink tnum">
+          {money(priceFrom)}
+          {product.variants.length > 1 && (
+            <span className="ml-1 text-[10px] font-medium text-muted">+</span>
+          )}
         </p>
+        <VariantInfo product={product} />
       </div>
     </div>
   );
@@ -488,19 +519,19 @@ function ProductRow({
   onStockEdit: () => void;
 }) {
   const { t } = useApp();
-  const tone = stockToneFor(product);
+  const tone = stockTextTone(product);
   const priceFrom = product.variants.length
     ? Math.min(...product.variants.map((v) => v.price))
     : 0;
   return (
-    <div className={cn(!first && "border-t", tone.box)}>
-      <div className="flex items-center gap-3 px-3 py-2.5">
+    <div className={cn(!first && "border-t border-hair")}>
+      <div className="flex items-center gap-2.5 px-3 py-2">
         <Thumb src={product.image_url} name={product.name} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-start justify-between gap-2.5">
+          <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="truncate text-[13.5px] font-semibold text-ink">{product.name}</p>
-              <p className="mt-0.5 text-[13px] font-extrabold tracking-tight text-ink tnum">
+              <p className="truncate text-[13px] font-semibold text-ink">{product.name}</p>
+              <p className="mt-0.5 text-[12.5px] font-extrabold tracking-tight text-ink tnum">
                 {money(priceFrom)}
                 {product.variants.length > 1 && (
                   <span className="ml-1 text-[10px] font-medium text-muted">+</span>
@@ -524,19 +555,13 @@ function ProductRow({
               </button>
             </div>
           </div>
-          <div className="mt-1 flex items-baseline gap-1.5">
-            <span className={cn("text-[18px] font-extrabold leading-none tnum", tone.text)}>
-              {product.totalStock}
-            </span>
-            <span className="text-[10.5px] font-semibold uppercase tracking-wide text-muted">
+          <p className={cn("mt-0.5 flex items-baseline gap-1 leading-none tnum", tone)}>
+            <span className="text-[16px] font-extrabold">{product.totalStock}</span>
+            <span className="text-[10px] font-semibold uppercase tracking-wide text-muted">
               {t("stockLeft")}
             </span>
-            {product.variants.length > 1 && (
-              <span className="ml-auto truncate text-[10px] text-muted">
-                {product.variants.length} {t("variants")}
-              </span>
-            )}
-          </div>
+          </p>
+          <VariantInfo product={product} />
         </div>
       </div>
     </div>
@@ -548,7 +573,7 @@ function SkeletonList() {
     <div className="overflow-hidden rounded-2xl border border-hair bg-surface">
       {[0, 1, 2].map((i) => (
         <div key={i} className={cn("flex gap-3 p-3", i > 0 && "border-t border-hair")}>
-          <div className="h-11 w-11 animate-pulse rounded-xl bg-band" />
+          <div className="h-14 w-14 animate-pulse rounded-2xl bg-band" />
           <div className="flex-1 space-y-2 py-1">
             <div className="h-3 w-2/3 animate-pulse rounded bg-band" />
             <div className="h-2.5 w-1/3 animate-pulse rounded bg-band" />
