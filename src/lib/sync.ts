@@ -35,6 +35,7 @@ class SyncManager {
   };
   private listeners = new Set<Listener>();
   private running = false;
+  private rerun = false;
   private timer: ReturnType<typeof setInterval> | null = null;
 
   subscribe(fn: Listener): () => void {
@@ -54,6 +55,7 @@ class SyncManager {
       this.state.pending = count;
       this.emit();
     }
+    return count;
   }
 
   setOnline(online: boolean) {
@@ -64,12 +66,20 @@ class SyncManager {
 
   start() {
     if (this.timer) return;
-    void this.refreshPending();
-    void this.flush();
-    this.timer = setInterval(() => {
-      void this.refreshPending();
-      if (this.state.online && this.state.pending > 0) void this.flush();
-    }, 20000);
+    void this.tick();
+    this.timer = setInterval(() => void this.tick(), 15000);
+  }
+
+  private async tick() {
+    // navigator.onLine can flip back to true without us seeing an "online"
+    // event (e.g. after a transient server error), so trust it on every tick.
+    if (typeof navigator !== "undefined" && navigator.onLine) {
+      this.state.online = true;
+    }
+    const pending = await this.refreshPending();
+    if (this.state.online && (pending > 0 || this.rerun)) {
+      void this.flush();
+    }
   }
 
   stop() {
@@ -108,8 +118,33 @@ class SyncManager {
     return payload;
   }
 
+  private async upsertWithSchemaFallback(
+    table: SyncTable,
+    payload: Record<string, unknown>,
+  ): Promise<{ error: { message?: string; code?: string; status?: number } | null }> {
+    const working = { ...payload };
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const { error } = await supabase
+        .from(table)
+        .upsert(working, { onConflict: "client_sync_id" });
+      if (!error) return { error: null };
+      const column = unknownColumn(error, working);
+      if (!column || !(column in working)) return { error };
+      // The server has an older schema (or a stale PostgREST cache). Drop the
+      // offending column and retry so sync keeps working instead of jamming.
+      console.warn(`sync: server is missing column "${column}" on ${table}; retrying without it`);
+      delete working[column];
+    }
+    return { error: { message: "Too many unknown columns" } };
+  }
+
   async flush(): Promise<void> {
-    if (this.running) return;
+    if (this.running) {
+      // Something was queued while a flush is in flight — make sure we run
+      // once more as soon as the current pass finishes.
+      this.rerun = true;
+      return;
+    }
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
       this.state.online = false;
       this.emit();
@@ -120,9 +155,19 @@ class SyncManager {
     this.state.lastError = null;
     this.emit();
 
+    let retryLater = false;
+
     try {
-
-
+      // Ignore queue rows for tables we don't know how to sync (e.g. left over
+      // from an older version) — otherwise they would keep pending forever.
+      const knownTables = new Set<string>(SYNC_ORDER);
+      const allQueued = await db.sync_queue.toArray();
+      for (const q of allQueued) {
+        if (!knownTables.has(q.table) && q.id != null) {
+          console.warn(`sync: dropping queued row for unknown table "${q.table}"`);
+          await db.sync_queue.delete(q.id);
+        }
+      }
 
       for (const table of SYNC_ORDER) {
         const batch = await db.sync_queue.where("table").equals(table).sortBy("id");
@@ -130,54 +175,52 @@ class SyncManager {
           let payload =
             table === "products" ? await this.uploadProductImage(item) : { ...item.payload };
           payload = stripUndefined(payload);
-          let { error } = await supabase
-            .from(table)
-            .upsert(payload, { onConflict: "client_sync_id" });
-          // If the server hasn't been migrated for multi-store columns yet,
-          // retry without the new fields instead of jamming the queue.
-          if (error && /column/i.test(error.message) && /does not exist/i.test(error.message)) {
-            const fallback = { ...payload };
-            delete fallback.category;
-            delete fallback.unit;
-            delete fallback.barcode;
-            delete fallback.store_type;
-            ({ error } = await supabase
-              .from(table)
-              .upsert(fallback, { onConflict: "client_sync_id" }));
-          }
+
+          const { error } = await this.upsertWithSchemaFallback(table, payload);
           if (error) {
             console.warn(`sync error ${table}:`, error.message, payload);
-            if (isNetworkError(error.message)) {
-              this.state.online = false;
-              this.state.lastError = error.message;
-              throw error;
+            this.state.lastError = error.message ?? "Sync error";
+            if (isRetryableError(error)) {
+              // Transient (network, server down, auth refresh). Keep the item
+              // and try again on the next online event/tick.
+              if (isNetworkError(error.message ?? "")) this.state.online = false;
+              retryLater = true;
+              break;
             }
-            // If it's a foreign key or constraint error on dependent items (e.g. bill_id missing on server),
-            // skip/drop that specific item so the queue doesn't get permanently jammed.
-            if (
-              error.message.includes("violates foreign key constraint") ||
-              error.message.includes("row-level security policy")
-            ) {
-              console.warn(`Dropping un-syncable row for ${table}:`, error.message);
-              if (item.id != null) await db.sync_queue.delete(item.id);
-              continue;
-            }
-            this.state.lastError = error.message;
-            break;
+            // Permanent error (constraint, RLS, bad data, missing column):
+            // retrying the same payload will never succeed, so drop this row
+            // instead of leaving "changes waiting" forever.
+            console.warn(`sync: dropping un-syncable row for ${table}:`, error.message);
+            if (item.id != null) await db.sync_queue.delete(item.id);
+            continue;
           }
           if (item.id != null) await db.sync_queue.delete(item.id);
         }
+        if (retryLater) break;
       }
-      this.state.online = navigator.onLine;
-      this.state.lastError = null;
-      if (!this.state.lastError) this.state.lastSyncedAt = nowISO();
     } catch (err) {
+      retryLater = true;
       this.state.lastError = err instanceof Error ? err.message : String(err);
     } finally {
       this.running = false;
       this.state.syncing = false;
-      await this.refreshPending();
+      const pending = await this.refreshPending();
+      if (pending === 0) {
+        this.state.lastError = null;
+        this.state.lastSyncedAt = nowISO();
+        if (typeof navigator === "undefined" || navigator.onLine) this.state.online = true;
+      } else if (!retryLater && (typeof navigator === "undefined" || navigator.onLine)) {
+        this.state.online = true;
+      }
       this.emit();
+
+      if (this.rerun) {
+        this.rerun = false;
+        setTimeout(() => void this.flush(), 60);
+      } else if (!retryLater && pending > 0 && this.state.online) {
+        // New rows were queued after this pass read their table; pick them up.
+        setTimeout(() => void this.flush(), 120);
+      }
     }
   }
 
@@ -346,6 +389,41 @@ function isNetworkError(msg: string): boolean {
     m.includes("timeout") ||
     m.includes("fetch")
   );
+}
+
+type SyncErrorLike = { message?: string; code?: string; status?: number };
+
+function isRetryableError(error: SyncErrorLike): boolean {
+  const msg = (error.message ?? "").toLowerCase();
+  if (isNetworkError(msg)) return true;
+  if (typeof error.status === "number" && (error.status >= 500 || error.status === 429 || error.status === 408)) {
+    return true;
+  }
+  if (error.code && ["57014", "53300", "57P01", "08006", "08003"].includes(error.code)) return true;
+  if (msg.includes("jwt") || msg.includes("token is expired") || msg.includes("timed out")) return true;
+  return false;
+}
+
+/**
+ * PostgREST reports a column the server doesn't know about as either
+ * "Could not find the 'x' column of 'y' in the schema cache" (PGRST204) or
+ * "column \"x\" of relation \"y\" does not exist". Return that column name.
+ */
+function unknownColumn(
+  error: SyncErrorLike,
+  payload: Record<string, unknown>,
+): string | null {
+  const msg = error.message ?? "";
+  const m1 = /could not find the '([^']+)' column/i.exec(msg);
+  if (m1) return m1[1];
+  const m2 = /column "?([a-z0-9_]+)"? .*does not exist/i.exec(msg);
+  if (m2) return m2[1];
+  if (error.code === "PGRST204" || /schema cache/i.test(msg)) {
+    for (const c of ["category", "unit", "barcode", "store_type", "buying_price", "profit_before", "profit_after"]) {
+      if (c in payload) return c;
+    }
+  }
+  return null;
 }
 
 export const syncManager = new SyncManager();

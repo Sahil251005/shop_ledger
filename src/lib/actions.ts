@@ -20,7 +20,7 @@ import { normalizePhone } from "./dedupe";
 
 async function notifyQueued(): Promise<void> {
   await syncManager.refreshPending();
-  if (syncManager.state.online) {
+  if (typeof navigator === "undefined" || navigator.onLine) {
     void syncManager.flush();
   }
 }

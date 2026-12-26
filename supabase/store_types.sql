@@ -18,3 +18,6 @@ alter table public.shop_settings
 
 create index if not exists idx_products_category   on public.products(category);
 create index if not exists idx_variants_barcode    on public.product_variants(barcode);
+
+-- Make the API pick up the new columns immediately.
+notify pgrst, 'reload schema';
